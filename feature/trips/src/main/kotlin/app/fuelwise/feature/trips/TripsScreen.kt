@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +53,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -379,7 +382,7 @@ private fun StartButtons(recording: RecordingBanner?, links: TripsLinks, actions
                 stringResource(R.string.trips_start),
                 actions.onStart,
                 Modifier.weight(1f),
-                leadingIcon = FwIcons.Route,
+                leadingIcon = FwIcons.Play,
             )
         } else {
             val label = if (recording.paused) R.string.trips_paused_banner else R.string.trips_recording_banner
@@ -394,7 +397,7 @@ private fun StartButtons(recording: RecordingBanner?, links: TripsLinks, actions
             stringResource(R.string.trips_manual),
             links.onAddManual,
             Modifier.weight(1f),
-            leadingIcon = FwIcons.ManualTrip,
+            leadingIcon = FwIcons.Edit,
         )
     }
 }
@@ -478,13 +481,18 @@ private fun MonthHeader(month: TripMonthUi) {
             color = FwTheme.colors.ink2,
         )
         Box(Modifier.weight(1f))
+        val words = pluralStringResource(R.plurals.trips_month_count, count, count)
+        Icon(painterResource(FwIcons.Route), null, Modifier.size(FwTheme.size.iconSmall), FwTheme.colors.ink2)
         Text(
-            listOfNotNull(
-                pluralStringResource(R.plurals.trips_month_count, count, count),
-                month.cost.takeIf { it.paise > 0 }?.let {
-                    stringResource(R.string.trips_cost_est, IndianNumberFormat.rupeesWhole(it))
-                },
-            ).joinToString(" · "),
+            count.toString(),
+            style = FwTheme.type.caption,
+            color = FwTheme.colors.ink2,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = words },
+        )
+        Text(
+            month.cost.takeIf { it.paise > 0 }?.let {
+                stringResource(R.string.trips_cost_est, IndianNumberFormat.rupeesWhole(it))
+            }.orEmpty(),
             style = FwTheme.type.caption,
             color = FwTheme.colors.ink2,
             maxLines = 1,

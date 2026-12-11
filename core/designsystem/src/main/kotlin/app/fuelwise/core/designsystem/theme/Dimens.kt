@@ -46,8 +46,10 @@ object FwRadius {
     val tile = RoundedCornerShape(12.dp)
 
     /** Logbook entry card and its three tiles (design 23 Nov 2026). */
-    val entryCard = RoundedCornerShape(16.dp)
-    val entryTile = RoundedCornerShape(10.dp)
+    val entryCard = RoundedCornerShape(18.dp)
+    val entryTile = RoundedCornerShape(12.dp)
+    val badge = RoundedCornerShape(10.dp)
+    val bar = RoundedCornerShape(6.dp)
     val fab = RoundedCornerShape(20.dp)
     val pill = RoundedCornerShape(percent = 50)
 }
@@ -68,6 +70,13 @@ object FwSize {
     val iconTile: Dp = 40.dp
     val icon: Dp = 24.dp
     val iconSmall: Dp = 16.dp
+    val iconMicro: Dp = 14.dp
+
+    /** Icon badge at the start of a card, and the icon in it. */
+    val badge: Dp = 30.dp
+    val badgeIcon: Dp = 18.dp
+    val progressBar: Dp = 6.dp
+    val chartPreview: Dp = 96.dp
     val fab: Dp = 64.dp
     val navBarHeight: Dp = 72.dp
     val topBarHeight: Dp = 56.dp

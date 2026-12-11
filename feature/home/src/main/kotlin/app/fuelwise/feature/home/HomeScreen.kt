@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +41,7 @@ import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
 import app.fuelwise.core.designsystem.component.FwInfoSheet
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwProgressBar
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -56,13 +56,12 @@ import app.fuelwise.core.model.Money
 import app.fuelwise.core.model.QuantityUnit
 import app.fuelwise.core.ui.care.CareLabels
 import app.fuelwise.core.ui.entry.LogbookEntryCard
+import app.fuelwise.core.ui.entry.shortDate
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.format.efficiencyText
-import app.fuelwise.core.ui.format.quantityText
 import app.fuelwise.core.ui.price.PriceLabels
 import app.fuelwise.core.ui.vehicle.VehicleSwitcherPill
 import app.fuelwise.core.ui.vehicle.VehicleSwitcherSheet
-import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -101,7 +100,7 @@ internal fun HomeScreen(actions: HomeActions, viewModel: HomeViewModel = hiltVie
     )
 }
 
-/** Home (design.md screen 5): month cards, last fill-up and range, care, prices, insight, recent entries. */
+/** Home (design.md screen 5): month cards, range left, care, prices, insight, recent entries. */
 @Composable
 internal fun HomeContent(
     state: HomeUiState,
@@ -185,7 +184,7 @@ internal fun HomeContent(
                         actions = actions,
                         onInfo = { heroInfo = true },
                     )
-                    if (state.summary.hasMileage) Dashboard(state, actions)
+                    if (state.summary.hasMileage) Dashboard(state)
                     CareCards(state, actions, onConfirmAuto)
                     state.prices?.let { PriceStrip(it, actions.onOpenPrices) }
                     if (state.recent.isNotEmpty()) Recent(state, actions)
@@ -230,46 +229,11 @@ internal fun HomeContent(
     }
 }
 
-/** Below the month cards once mileage is unlocked: last fill-up with range, and the mileage insight. */
+/** Below the month cards once mileage is unlocked: the range left, and the mileage insight. */
 @Composable
-private fun Dashboard(state: HomeUiState.Ready, actions: HomeActions) {
+private fun Dashboard(state: HomeUiState.Ready) {
     val s = state.summary
-    val hide = state.hideAmounts
-    val quantity = state.vehicle.primaryTank?.energyType?.canonicalUnit ?: QuantityUnit.LITRE
-    s.lastRefuel?.let { last ->
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FwOverline(stringResource(R.string.home_last_fill))
-            FwCard(onClick = {
-                actions.onOpenEntry(EntrySource.Refuel, last.id)
-            }, contentPadding = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            listOf(
-                                shortDate(last.dateTimeUtcMs, last.zoneId),
-                                quantityText(last.quantity, quantity, state.units),
-                            )
-                                .joinToString(" · "),
-                            style = FwTheme.type.label,
-                            color = FwTheme.colors.ink,
-                        )
-                        last.stationName?.let { Text(it, style = FwTheme.type.caption, color = FwTheme.colors.ink2) }
-                    }
-                    Text(money(last.paid, hide, whole = true), style = FwTheme.type.label, color = FwTheme.colors.ink)
-                }
-                s.lastRefuelInterval?.let {
-                    Text(
-                        efficiencyText(it.kmPerUnit, quantity, state.units),
-                        style = FwTheme.type.caption,
-                        color = FwTheme.colors.ink,
-                        modifier = Modifier.padding(top = 8.dp).background(FwTheme.colors.surface2, FwTheme.radius.pill)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-                s.rangeLeftKm?.let { RangeGauge(it, state, s) }
-            }
-        }
-    }
+    s.rangeLeftKm?.let { RangeGauge(it, state, s) }
     s.mileageDrop?.let { drop ->
         FwCard(contentPadding = PaddingValues(16.dp)) {
             FwOverline(stringResource(R.string.home_insight))
@@ -310,7 +274,7 @@ private fun PriceStrip(prices: HomePrices, onOpen: () -> Unit) {
         (listOf(prices.cityName) + parts).joinToString(" · ")
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.home_prices_today))
+        FwSectionHeader(stringResource(R.string.home_prices_today))
         FwCard(onClick = onOpen, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
             Text(
                 line,
@@ -327,17 +291,25 @@ private fun PriceStrip(prices: HomePrices, onOpen: () -> Unit) {
 private fun RangeGauge(rangeKm: Double, state: HomeUiState.Ready, s: VehicleSummary) {
     val fullRange = state.vehicle.custom.rangeKm
         ?: state.vehicle.primaryTank?.capacity?.let { cap -> s.averageInterval?.let { cap * it.kmPerUnit } }
-    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            stringResource(R.string.home_range_left, IndianNumberFormat.decimal(rangeKm, 0)),
-            style = FwTheme.type.caption,
-            color = FwTheme.colors.ink2,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.home_range_left, IndianNumberFormat.decimal(rangeKm, 0)),
+                style = FwTheme.type.label,
+                color = FwTheme.colors.ink,
+                modifier = Modifier.weight(1f),
+            )
+            s.lastRefuel?.let { last ->
+                Text(
+                    stringResource(R.string.home_range_since, shortDate(last.dateTimeUtcMs, zoneOf(last.zoneId))),
+                    style = FwTheme.type.micro,
+                    color = FwTheme.colors.ink2,
+                )
+            }
+        }
         if (fullRange != null && fullRange > 0) {
             val fraction = (rangeKm / fullRange).toFloat().coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(4.dp).background(FwTheme.colors.surface2, FwTheme.radius.pill)) {
-                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(FwTheme.colors.ink, FwTheme.radius.pill))
-            }
+            FwProgressBar(fraction, FwTheme.colors.positive)
         }
     }
 }
@@ -371,14 +343,7 @@ internal fun money(value: Money, hide: Boolean, whole: Boolean): String = when {
     else -> IndianNumberFormat.rupees(value)
 }
 
-private fun shortDate(utcMs: Long, zoneId: String): String {
-    val date = Instant.ofEpochMilli(utcMs).atZone(
-        runCatching {
-            ZoneId.of(zoneId)
-        }.getOrDefault(ZoneId.systemDefault()),
-    ).toLocalDate()
-    return IndianNumberFormat.date(date)
-}
+private fun zoneOf(id: String): ZoneId = runCatching { ZoneId.of(id) }.getOrDefault(ZoneId.systemDefault())
 
 internal const val PERCENT = 100
 internal val TILE_GAP = 12.dp
@@ -450,7 +415,7 @@ private fun CareCards(state: HomeUiState.Ready, actions: HomeActions, onConfirmA
                     else -> FwTheme.colors.ink2
                 }
                 Row(
-                    Modifier.clip(FwTheme.radius.pill).background(FwTheme.colors.surface).clickable {
+                    Modifier.clip(FwTheme.radius.pill).background(FwTheme.colors.surface2).clickable {
                         actions.onOpenReminder(r.id)
                     }
                         .padding(horizontal = 12.dp, vertical = 8.dp),

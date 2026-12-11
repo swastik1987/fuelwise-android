@@ -29,14 +29,17 @@
     <string name="home_driven">Driven</string>
     <string name="home_driven_est">Driven (est.)</string>
     <string name="home_km">km</string>
-    <!-- 1: kilometres, e.g. "214" -->
-    <string name="home_km_value">%1$s km</string>
     <!-- 1: rupees actually paid for fuel in the month -->
+    <plurals name="home_trip_count">
+        <item quantity="one">%1$d trip</item>
+        <item quantity="other">%1$d trips</item>
+    </plurals>
+    <!-- What fill-ups cost this month, under the estimated spend. -->
+    <string name="home_paid">%1$s paid</string>
+    <string name="home_range_since">since %1$s fill-up</string>
     <string name="home_paid_at_pump">Paid at the pump %1$s</string>
     <string name="home_prices_today">Fuel prices today</string>
     <string name="home_prices_empty">%1$s · add today\'s prices</string>
-    <string name="home_trips">Trips</string>
-    <string name="home_last_fill">Last fill-up</string>
     <string name="home_range_left">~%1$s km left (est.)</string>
     <string name="home_insight">Insight</string>
     <string name="home_insight_mileage_drop">Your mileage dropped %1$d%% over the last 2 tanks. Check tyre pressure: it is the most common cause.</string>

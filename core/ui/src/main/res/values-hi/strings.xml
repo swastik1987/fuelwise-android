@@ -79,8 +79,7 @@
     <string name="logbook_charge">चार्जिंग</string>
     <string name="logbook_toll">टोल</string>
     <!-- Logbook entry card (design 23 Nov 2026). -->
-    <string name="card_vs_avg_up">▲ %1$d%% औसत से</string>
-    <string name="card_vs_avg_down">▼ %1$d%% औसत से</string>
+    <string name="card_vs_avg">%1$d%% औसत से</string>
     <string name="card_at_avg">आपके औसत पर</string>
     <string name="card_cd_above">आपके औसत से %1$d%% ज़्यादा</string>
     <string name="card_cd_below">आपके औसत से %1$d%% कम</string>

@@ -2,14 +2,18 @@ package app.fuelwise.feature.trips
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwEntryTile
 import app.fuelwise.core.designsystem.component.FwRouteCard
 import app.fuelwise.core.designsystem.component.FwRouteThumbnail
 import app.fuelwise.core.designsystem.icon.FwIcons
+import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.trip.RouteSketch
 import app.fuelwise.core.domain.trip.averageSpeedKmh
 import app.fuelwise.core.domain.trip.costPerKm
+import app.fuelwise.core.model.TripPurpose
 import app.fuelwise.core.model.TripSource
 import app.fuelwise.core.ui.entry.cardDate
 import app.fuelwise.core.ui.format.IndianNumberFormat
@@ -50,8 +54,11 @@ internal fun TripCard(input: TripCardInput) {
     val title = tripTitle(trip)
 
     val duration = tripDuration(trip)
+    val tints = FwTheme.colors.tints
     val timeTile = FwEntryTile(
         value = duration ?: "—",
+        captionIcon = FwIcons.Speed,
+        tint = tints.mileage,
         caption = if (duration == null) {
             stringResource(R.string.trips_card_no_time)
         } else {
@@ -61,6 +68,8 @@ internal fun TripCard(input: TripCardInput) {
     val cost = input.row.cost
     val costTile = FwEntryTile(
         value = cost?.let { IndianNumberFormat.rupeesWhole(it) } ?: "—",
+        captionIcon = FwIcons.Cash,
+        tint = tints.money,
         caption = costPerKm(cost, trip.distanceKm)?.let {
             stringResource(R.string.trips_card_per_km, IndianNumberFormat.decimal(it.paise / PAISE, 1))
         } ?: stringResource(R.string.trips_card_no_estimate),
@@ -69,6 +78,7 @@ internal fun TripCard(input: TripCardInput) {
 
     FwRouteCard(
         date = date,
+        badge = FwBadge(TripLabels.purposeIcon(trip.purpose), purposeColor(trip.purpose)),
         subtitle = subtitle,
         amount = distance,
         title = title,
@@ -80,11 +90,22 @@ internal fun TripCard(input: TripCardInput) {
             FwRouteThumbnail(
                 xs = input.sketch?.xs,
                 ys = input.sketch?.ys,
-                fallbackIcon = if (recorded) FwIcons.Route else FwIcons.ManualTrip,
+                fallbackIcon = if (recorded) FwIcons.Route else FwIcons.Edit,
             )
         },
         onClick = { input.onOpen(trip.id) },
     )
+}
+
+@Composable
+private fun purposeColor(purpose: TripPurpose): Color {
+    val badges = FwTheme.colors.badges
+    return when (purpose) {
+        TripPurpose.Personal -> badges.personal
+        TripPurpose.Business -> badges.insight
+        TripPurpose.Commute -> badges.commute
+        TripPurpose.Custom -> badges.other
+    }
 }
 
 private val TIME_FORMAT = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH)

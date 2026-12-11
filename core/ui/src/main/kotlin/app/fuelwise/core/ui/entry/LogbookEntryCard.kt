@@ -2,10 +2,13 @@ package app.fuelwise.core.ui.entry
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwEntryCard
 import app.fuelwise.core.designsystem.component.FwEntryTile
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.designsystem.theme.FwTint
 import app.fuelwise.core.domain.entry.EntryFacts
@@ -13,6 +16,7 @@ import app.fuelwise.core.domain.entry.MileageBand
 import app.fuelwise.core.domain.entry.NoMileage
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.Category
+import app.fuelwise.core.model.EnergyType
 import app.fuelwise.core.model.LogbookEntry
 import app.fuelwise.core.model.LogbookKind
 import app.fuelwise.core.model.QuantityUnit
@@ -58,11 +62,12 @@ fun LogbookEntryCard(
     val subtitle = listOfNotNull(vehicleName, content.subtitle).joinToString(" · ")
     FwEntryCard(
         date = date,
+        badge = content.badge,
         subtitle = subtitle.ifEmpty { null },
         secondary = content.secondary,
         amount = amountText,
         tiles = content.tiles,
-        contentDescription = listOfNotNull(date, subtitle.ifEmpty { null }, amountText, content.secondary)
+        contentDescription = listOfNotNull(date, content.kind, subtitle.ifEmpty { null }, amountText, content.secondary)
             .plus(content.spoken)
             .joinToString(", "),
         onClick = onClick,
@@ -71,6 +76,9 @@ fun LogbookEntryCard(
 }
 
 private class Slots(
+    val badge: FwBadge,
+    /** What the badge shows, for TalkBack: "Diesel". Null when the subtitle already says it. */
+    val kind: String?,
     val subtitle: String?,
     val secondary: String?,
     val tiles: List<FwEntryTile>,
@@ -94,21 +102,26 @@ private fun fuelSlots(entry: LogbookEntry, vehicle: Vehicle?, facts: EntryFacts.
         stringResource(R.string.card_cost_per_km, IndianNumberFormat.decimal(perUnit, 1), distanceLabel)
     }
 
+    val tints = FwTheme.colors.tints
     val mileage = mileageTile(facts, unit, units)
     val quantity = entry.quantity?.let { q ->
         FwEntryTile(
             value = IndianNumberFormat.decimal(units.quantity(q, unit), 1),
             unit = quantityLabel,
+            captionIcon = if (unit == QuantityUnit.KILOWATT_HOUR) FwIcons.Bolt else FwIcons.Drop,
+            tint = tints.fuel,
             caption = entry.unitPrice?.let { price ->
                 val perShown = price.paise / units.quantity(1.0, unit) / PAISE
                 stringResource(R.string.card_price_per_unit, IndianNumberFormat.decimal(perShown, 1), quantityLabel)
             },
         )
-    } ?: FwEntryTile(value = "—", unit = quantityLabel)
+    } ?: FwEntryTile(value = "—", unit = quantityLabel, tint = tints.fuel)
     val odometer = entry.odometerKm?.let { odo ->
         FwEntryTile(
             value = IndianNumberFormat.decimal(units.distance.fromKm(odo), 0),
             unit = distanceLabel,
+            captionIcon = FwIcons.Road,
+            tint = tints.distance,
             caption = facts?.kmSinceLast?.let { km ->
                 stringResource(
                     R.string.card_plus,
@@ -116,9 +129,12 @@ private fun fuelSlots(entry: LogbookEntry, vehicle: Vehicle?, facts: EntryFacts.
                 )
             },
         )
-    } ?: FwEntryTile(value = "—", unit = distanceLabel)
+    } ?: FwEntryTile(value = "—", unit = distanceLabel, tint = tints.distance)
     return Slots(
-        subtitle = listOfNotNull(energy, entry.place?.takeIf { it.isNotBlank() }).joinToString(" · "),
+        // The badge alone says what went in (owner choice 11 Dec 2026): a vehicle's fuel doesn't change.
+        badge = FwBadge(energyIcon(tank?.energyType, entry.kind), FwTheme.colors.badges.fuel),
+        kind = energy,
+        subtitle = entry.place?.takeIf { it.isNotBlank() },
         secondary = secondary,
         tiles = listOf(mileage.tile, quantity, odometer),
         spoken = listOf(mileage.spoken, quantity.spoken(), odometer.spoken()),
@@ -140,7 +156,7 @@ private fun mileageTile(facts: EntryFacts.Fill?, unit: QuantityUnit, units: Disp
             },
         )
         val caption = stringResource(R.string.card_no_mileage_yet, effUnit)
-        return Mileage(FwEntryTile(label, caption = caption, strongCaption = true), "$label, $caption")
+        return Mileage(FwEntryTile(label, caption = caption), "$label, $caption")
     }
     val value = efficiencyValue(kmPerUnit, unit, units)
     val vsAverage = facts.vsAverage
@@ -148,16 +164,27 @@ private fun mileageTile(facts: EntryFacts.Fill?, unit: QuantityUnit, units: Disp
     val tints = FwTheme.colors.tints
     val (caption, spoken) = when {
         vsAverage == null || pct == 0 -> stringResource(R.string.card_at_avg).let { it to it }
-        vsAverage > 0 -> stringResource(R.string.card_vs_avg_up, pct) to stringResource(R.string.card_cd_above, pct)
-        else -> stringResource(R.string.card_vs_avg_down, pct) to stringResource(R.string.card_cd_below, pct)
+        vsAverage > 0 -> stringResource(R.string.card_vs_avg, pct) to stringResource(R.string.card_cd_above, pct)
+        else -> stringResource(R.string.card_vs_avg, pct) to stringResource(R.string.card_cd_below, pct)
     }
     val tint = when (facts.band) {
         MileageBand.Better -> tints.better
         MileageBand.Worse -> tints.worse
-        MileageBand.Usual -> null
+        MileageBand.Usual -> tints.mileage
     }
     return Mileage(
-        FwEntryTile(value, unit = effUnit, caption = caption, tint = tint, strongCaption = true),
+        FwEntryTile(
+            value,
+            unit = effUnit,
+            caption = caption,
+            captionIcon = when {
+                vsAverage == null || pct == 0 -> FwIcons.Speed
+                vsAverage > 0 -> FwIcons.TrendUp
+                else -> FwIcons.TrendDown
+            },
+            tint = tint,
+            toneCaption = facts.band != MileageBand.Usual,
+        ),
         "$value $effUnit, $spoken",
     )
 }
@@ -178,18 +205,25 @@ private fun spendSlots(
     val distanceLabel = stringResource(UnitFormat.distance(units.distance))
     val categoryTile = FwEntryTile(
         value = name,
-        icon = EntryLabels.categoryIcon(category),
         tint = categoryTint(category),
+        toneValue = true,
     )
     val odometer = entry.odometerKm?.let {
         FwEntryTile(
             value = IndianNumberFormat.decimal(units.distance.fromKm(it), 0),
             unit = distanceLabel,
             caption = stringResource(R.string.card_odometer),
+            captionIcon = FwIcons.Speed,
+            tint = FwTheme.colors.tints.distance,
         )
     } ?: FwEntryTile(stringResource(R.string.card_not_logged), caption = stringResource(R.string.card_tap_to_add))
     val sinceSame = sinceSameTile(facts, distanceLabel, units)
     return Slots(
+        badge = FwBadge(
+            if (entry.kind == LogbookKind.Toll) FwIcons.Toll else EntryLabels.categoryIcon(category),
+            categoryBadge(category),
+        ),
+        kind = null,
         subtitle = listOfNotNull(name, entry.place?.takeIf { it.isNotBlank() }).joinToString(" · "),
         secondary = null,
         tiles = listOf(categoryTile, odometer, sinceSame),
@@ -217,6 +251,7 @@ private fun sinceSameTile(facts: EntryFacts.Spend?, distanceLabel: String, units
             value = stringResource(R.string.card_plus, IndianNumberFormat.decimal(units.distance.fromKm(km), 0)),
             unit = distanceLabel,
             caption = ago,
+            captionIcon = FwIcons.Schedule,
         )
     } else {
         FwEntryTile(
@@ -247,6 +282,26 @@ fun categoryTint(category: Category?): FwTint {
         SystemCategory.Parking, SystemCategory.TollFastag, SystemCategory.TollCash, SystemCategory.Other, null,
         -> tints.other
     }
+}
+
+/** The badge colour for a category: the solid version of [categoryTint]. */
+@Composable
+private fun categoryBadge(category: Category?): Color {
+    val tints = FwTheme.colors.tints
+    val badges = FwTheme.colors.badges
+    return when (categoryTint(category)) {
+        tints.upkeep -> badges.upkeep
+        tints.battery -> badges.battery
+        tints.paperwork -> badges.paperwork
+        else -> badges.other
+    }
+}
+
+/** Pump for liquid fuel, flame for gas, bolt for charging. */
+private fun energyIcon(energy: EnergyType?, kind: LogbookKind): Int = when {
+    kind == LogbookKind.Charge || energy == EnergyType.ELECTRIC -> FwIcons.Bolt
+    energy == EnergyType.CNG || energy == EnergyType.LPG -> FwIcons.Flame
+    else -> FwIcons.Fuel
 }
 
 private fun FwEntryTile.spoken(): String =

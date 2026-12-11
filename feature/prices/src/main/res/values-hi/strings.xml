@@ -11,8 +11,6 @@
     <string name="prices_per_unit">%1$s/%2$s</string>
     <string name="prices_no_price">अभी कोई कीमत नहीं — आज की कीमत जोड़ें</string>
     <string name="prices_add">जोड़ें</string>
-    <string name="prices_row_cd">%1$s, %2$s प्रति %3$s</string>
-    <string name="prices_row_empty_cd">%1$s, अभी कोई कीमत नहीं। आज की कीमत जोड़ें</string>
     <string name="prices_change_since">%2$s से %1$s</string>
     <string name="prices_no_change_since">%1$s से कोई बदलाव नहीं</string>
     <string name="prices_source_manual">आपकी डाली कीमतें · %1$s को अपडेट</string>

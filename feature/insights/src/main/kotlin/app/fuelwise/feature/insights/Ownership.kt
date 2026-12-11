@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.fuelwise.core.data.repository.UserData
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwChoiceSheet
-import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.insights.OwnershipCost
@@ -36,7 +36,7 @@ internal fun OwnershipCard(tco: OwnershipCost, onYears: (Int) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val years = pluralStringResource(R.plurals.insights_tco_years, tco.years, tco.years)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.insights_tco))
+        FwSectionHeader(stringResource(R.string.insights_tco))
         FwCard(contentPadding = PaddingValues(16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(

@@ -20,8 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.fuelwise.core.designsystem.component.FwBadge
+import app.fuelwise.core.designsystem.component.FwIconBadge
+import app.fuelwise.core.designsystem.component.FwProgressBar
 import app.fuelwise.core.designsystem.component.FwSparkline
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.insights.InsightsReport
 import app.fuelwise.core.domain.insights.MonthSpend
@@ -29,6 +34,8 @@ import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.Category
 import app.fuelwise.core.model.Money
 import app.fuelwise.core.model.QuantityUnit
+import app.fuelwise.core.ui.entry.EntryLabels
+import app.fuelwise.core.ui.entry.categoryBadge
 import app.fuelwise.core.ui.entry.categoryName
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.format.efficiencyText
@@ -52,6 +59,7 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.common.DashedShape
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
@@ -148,10 +156,6 @@ internal fun InsightsReport.shown(kmPerUnit: Double, units: DisplayUnits): Doubl
 internal fun InsightsReport.energyUnit(): String =
     energyType?.let { stringResource(VehicleLabels.unit(it.canonicalUnit)) }.orEmpty()
 
-@Composable
-internal fun InsightsReport.energyColor(): Color =
-    energyType?.let { VehicleLabels.energyColor(it) } ?: FwTheme.colors.ink
-
 /** Mini preview on the chart list card. */
 @Composable
 internal fun ChartPreview(
@@ -171,13 +175,7 @@ internal fun ChartPreview(
         else -> FwSparkline(
             values,
             modifier,
-            color = if (kind ==
-                ChartKind.Mileage
-            ) {
-                report.energyColor()
-            } else {
-                FwTheme.colors.ink
-            },
+            color = if (kind == ChartKind.Mileage) FwTheme.colors.badges.insight else FwTheme.colors.ink,
         )
     }
 }
@@ -265,7 +263,7 @@ internal fun ChartView(
     cityPrices: List<Money?> = emptyList(),
 ) {
     if (kind == ChartKind.SpendByCategory) {
-        CategoryBars(report.rows(kind, categories, units), report.series(kind, units), modifier)
+        CategoryBars(report, categories, units, modifier)
         return
     }
     val labels = when (kind) {
@@ -315,7 +313,6 @@ internal fun ChartView(
     val guideline = rememberAxisGuidelineComponent(fill = Fill(colors.line))
     val bottomFormatter =
         remember(labels) { CartesianValueFormatter { _, x, _ -> labels.getOrNull(x.toInt()).orEmpty() } }
-    val energy = report.energyColor()
     val claimed = report.claimedKmPerUnit?.takeIf { kind == ChartKind.Mileage }?.let { report.shown(it, units) }
     // Keep the claimed line inside the plot even when every tank is below it.
     val range = remember(claimed) {
@@ -328,7 +325,7 @@ internal fun ChartView(
     val columns = rememberColumnCartesianLayer(
         columnProvider = ColumnCartesianLayer.ColumnProvider.series(
             rememberLineComponent(
-                Fill(if (kind == ChartKind.Mileage) energy else colors.badges.chartFuel),
+                Fill(if (kind == ChartKind.Mileage) colors.badges.insight else colors.badges.chartFuel),
                 10.dp,
                 barShape,
             ),
@@ -353,7 +350,7 @@ internal fun ChartView(
     )
     val claimedLabel = claimed?.let { stringResource(R.string.chart_claimed, IndianNumberFormat.decimal(it, 1)) }
     val claimedText = rememberTextComponent(style = FwTheme.type.caption.copy(color = colors.ink2))
-    val claimedLine = rememberLineComponent(Fill(colors.ink2), 1.dp)
+    val claimedLine = rememberLineComponent(Fill(colors.ink2), 1.dp, DashedShape())
     val decorations = remember(claimed, claimedLabel, claimedText, claimedLine) {
         if (claimed == null || claimedLabel == null) {
             emptyList()
@@ -395,27 +392,38 @@ internal fun ChartView(
     )
 }
 
-/** Horizontal bars, largest first (PRD F-06.3: no pie charts). */
+/** Horizontal bars in each category's colour, largest first (PRD F-06.3: no pie charts). */
 @Composable
-private fun CategoryBars(rows: List<ChartRow>, values: List<Double>, modifier: Modifier) {
+private fun CategoryBars(
+    report: InsightsReport,
+    categories: Map<String, Category>,
+    units: DisplayUnits,
+    modifier: Modifier,
+) {
+    val rows = report.rows(ChartKind.SpendByCategory, categories, units)
+    val values = report.series(ChartKind.SpendByCategory, units)
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        rows.zip(values).forEach { (row, value) ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row {
-                    Text(
-                        row.label,
-                        style = FwTheme.type.bodyS,
-                        color = FwTheme.colors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(row.value, style = FwTheme.type.label, color = FwTheme.colors.ink)
-                }
-                Box(Modifier.fillMaxWidth().height(8.dp).background(FwTheme.colors.surface2, FwTheme.radius.pill)) {
-                    Box(
-                        Modifier.fillMaxWidth((value / max).toFloat().coerceIn(MIN_BAR, 1f)).fillMaxHeight()
-                            .background(FwTheme.colors.ink, FwTheme.radius.pill),
-                    )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.m)) {
+        report.spendByCategory.forEachIndexed { i, spend ->
+            val category = spend.categoryId?.let { categories[it] }
+            val color = if (spend.categoryId == null) FwTheme.colors.badges.fuel else categoryBadge(category)
+            val icon = if (spend.categoryId == null) FwIcons.Fuel else EntryLabels.categoryIcon(category)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FwIconBadge(FwBadge(icon, color))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xxs)) {
+                    Row(Modifier.semantics(mergeDescendants = true) {}) {
+                        Text(
+                            rows[i].label,
+                            style = FwTheme.type.bodyS,
+                            color = FwTheme.colors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(rows[i].value, style = FwTheme.type.label, color = FwTheme.colors.ink)
+                    }
+                    FwProgressBar((values[i] / max).toFloat().coerceAtLeast(MIN_BAR), color)
                 }
             }
         }

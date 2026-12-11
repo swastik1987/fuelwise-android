@@ -72,11 +72,12 @@
     <!-- Price paid data table: your home city's price that day, e.g. "city ₹102.92" -->
     <string name="chart_city_price">city %1$s</string>
     <string name="chart_no_data">Not enough entries in this period for this chart.</string>
-    <string name="chart_show_table">Show data table</string>
-    <string name="chart_hide_table">Hide data table</string>
     <string name="chart_data_table">Data</string>
+    <string name="chart_each_tank">Each tank</string>
+    <string name="chart_show_all">Show all</string>
+    <string name="chart_show_fewer">Show fewer</string>
     <string name="chart_mileage_formula">Each bar is one full-to-full tank: the distance between two full fills divided by everything filled in between, partial fills included. The line is the rolling mileage of the last 3 tanks (total distance ÷ total fuel). The dashed line is the claimed figure from the vehicle settings.</string>
-    <string name="chart_monthly_spend_formula">Each bar is one month: fuel or charging paid (after discounts) in the dark part, every other expense in the light part, including EMIs.</string>
+    <string name="chart_monthly_spend_formula">Each bar is one month: fuel or charging paid (after discounts) in amber, every other expense in blue, including EMIs.</string>
     <string name="chart_price_paid_formula">The price per unit you paid at each fill-up, as entered or calculated from quantity and total. The thin grey line is your home city\'s price that day, where you\'ve added one.</string>
     <string name="chart_cost_per_km_formula">Each point is one month: fuel and running costs divided by the kilometres driven that month. Months without enough odometer readings are left out.</string>
     <string name="chart_by_category_formula">Everything spent in the period, grouped by category, largest first.</string>
@@ -84,6 +85,7 @@
 
     <string name="summary_average">Average</string>
     <string name="summary_best">Best</string>
+    <string name="summary_claimed">Claimed</string>
     <string name="summary_total">Total</string>
     <string name="summary_per_month">Per month</string>
     <string name="summary_avg_fill">Avg fill</string>

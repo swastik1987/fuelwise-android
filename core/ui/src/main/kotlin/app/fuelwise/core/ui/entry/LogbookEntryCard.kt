@@ -286,7 +286,7 @@ fun categoryTint(category: Category?): FwTint {
 
 /** The badge colour for a category: the solid version of [categoryTint]. */
 @Composable
-private fun categoryBadge(category: Category?): Color {
+fun categoryBadge(category: Category?): Color {
     val tints = FwTheme.colors.tints
     val badges = FwTheme.colors.badges
     return when (categoryTint(category)) {

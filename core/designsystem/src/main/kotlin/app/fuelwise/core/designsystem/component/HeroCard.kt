@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -31,14 +33,18 @@ import app.fuelwise.core.designsystem.theme.FwTheme
 fun FwHeroCard(
     title: String,
     value: String,
-    unit: String,
+    unit: String?,
     tiles: List<FwEntryTile>,
     hero: FwHero,
-    infoContentDescription: String,
-    onInfo: () -> Unit,
     modifier: Modifier = Modifier,
+    infoContentDescription: String? = null,
+    onInfo: (() -> Unit)? = null,
+    /** Right of the title when there's no info button: "Full tank". */
+    trailing: String? = null,
     delta: Delta? = null,
     footnote: String? = null,
+    /** Drawn between the figure and the tiles. */
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Surface(
@@ -57,20 +63,28 @@ fun FwHeroCard(
                 bottom = FwTheme.spacing.m,
             ),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.heightIn(min = FwTheme.spacing.xxxl),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(title, style = FwTheme.type.label, color = hero.muted, modifier = Modifier.weight(1f))
-                IconButton(onClick = onInfo, modifier = Modifier.size(FwTheme.size.minTouchTarget)) {
-                    Icon(
-                        painterResource(FwIcons.Info),
-                        contentDescription = infoContentDescription,
-                        tint = hero.muted,
-                        modifier = Modifier.size(FwTheme.spacing.l),
-                    )
+                trailing?.let { Text(it, style = FwTheme.type.label, color = hero.muted) }
+                if (onInfo != null) {
+                    IconButton(onClick = onInfo, modifier = Modifier.size(FwTheme.size.minTouchTarget)) {
+                        Icon(
+                            painterResource(FwIcons.Info),
+                            contentDescription = infoContentDescription,
+                            tint = hero.muted,
+                            modifier = Modifier.size(FwTheme.spacing.l),
+                        )
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xxs)) {
                 Text(value, style = FwTheme.type.display, color = hero.content, modifier = Modifier.alignByBaseline())
-                Text(unit, style = FwTheme.type.h3, color = hero.muted, modifier = Modifier.alignByBaseline())
+                unit?.let {
+                    Text(it, style = FwTheme.type.h3, color = hero.muted, modifier = Modifier.alignByBaseline())
+                }
             }
             delta?.let {
                 Row(
@@ -88,11 +102,8 @@ fun FwHeroCard(
                     Text(it.label, style = FwTheme.type.caption, color = hero.muted)
                 }
             }
-            FwTileRow(
-                tiles,
-                Modifier.padding(top = FwTheme.spacing.s),
-                hero = hero,
-            )
+            extra?.invoke(this)
+            if (tiles.isNotEmpty()) FwTileRow(tiles, Modifier.padding(top = FwTheme.spacing.s), hero = hero)
             footnote?.let {
                 Text(
                     it,

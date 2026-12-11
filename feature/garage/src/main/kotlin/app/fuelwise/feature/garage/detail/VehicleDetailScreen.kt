@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -41,15 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.fuelwise.core.designsystem.component.FwCard
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwTextField
+import app.fuelwise.core.designsystem.component.FwTileRow
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.EmissionNorm
 import app.fuelwise.core.model.Vehicle
-import app.fuelwise.core.ui.entry.EntryLabels
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.vehicle.VehicleLabels
 import app.fuelwise.feature.garage.R
@@ -76,6 +72,7 @@ internal fun VehicleDetailScreen(
             confirmationMatches = { typed -> viewModel.confirmationMatches(typed, s.vehicle) },
             photo = s.photo,
             odometerKm = s.odometerKm,
+            kmPerUnit = s.kmPerUnit,
         )
     }
 }
@@ -91,6 +88,7 @@ internal fun VehicleDetailContent(
     confirmationMatches: (String) -> Boolean,
     photo: ImageBitmap? = null,
     odometerKm: Double = vehicle.startOdometerKm,
+    kmPerUnit: Double? = vehicle.custom.kmPerUnit,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(FwTheme.colors.bg)) {
@@ -108,60 +106,11 @@ internal fun VehicleDetailContent(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = FwTheme.spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xl),
         ) {
-            Header(vehicle, odometerKm, photo)
-            Section(stringResource(R.string.detail_energy)) {
-                vehicle.tanks.forEachIndexed { index, tank ->
-                    if (index > 0) HorizontalDivider(color = FwTheme.colors.line)
-                    Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).background(VehicleLabels.energyColor(tank.energyType), CircleShape))
-                        Text(
-                            stringResource(VehicleLabels.energy(tank.energyType)) +
-                                tank.defaultGrade?.let { " · " + stringResource(EntryLabels.grade(it)) }.orEmpty() +
-                                if (tank.isPrimary &&
-                                    vehicle.isBiFuel
-                                ) {
-                                    " · " + stringResource(R.string.detail_primary)
-                                } else {
-                                    ""
-                                },
-                            style = FwTheme.type.body,
-                            color = FwTheme.colors.ink,
-                            modifier = Modifier.weight(1f).padding(start = 12.dp),
-                        )
-                        Text(
-                            tank.capacity?.let {
-                                IndianNumberFormat.decimal(it, if (it % 1.0 == 0.0) 0 else 1) + " " +
-                                    stringResource(VehicleLabels.unit(tank.energyType.canonicalUnit))
-                            } ?: stringResource(R.string.detail_not_set),
-                            style = FwTheme.type.label,
-                            color = if (tank.capacity == null) FwTheme.colors.ink3 else FwTheme.colors.ink,
-                        )
-                    }
-                }
-            }
-            Section(stringResource(R.string.detail_efficiency)) {
-                ValueRow(
-                    stringResource(R.string.editor_claimed),
-                    vehicle.claimedKmPerUnit?.let {
-                        IndianNumberFormat.decimal(it, 1) + " " + stringResource(
-                            R.string.editor_claimed_unit,
-                            stringResource(VehicleLabels.unit(vehicle.primaryTank!!.energyType.canonicalUnit)),
-                        )
-                    },
-                )
-            }
-            Custom(vehicle)
-            Section(stringResource(R.string.detail_registration)) {
-                ValueRow(stringResource(R.string.editor_registration), vehicle.registrationNumber, mono = true)
-                HorizontalDivider(color = FwTheme.colors.line)
-                ValueRow(
-                    stringResource(R.string.editor_emission_norm),
-                    vehicle.emissionNorm?.let {
-                        stringResource(normName(it))
-                    },
-                )
-            }
-            Purchase(vehicle)
+            Header(vehicle, odometerKm, kmPerUnit, photo)
+            Section(stringResource(R.string.detail_energy), energyRows(vehicle))
+            Section(stringResource(R.string.detail_custom), estimateRows(vehicle))
+            Section(stringResource(R.string.detail_registration), registrationRows(vehicle))
+            Section(stringResource(R.string.editor_purchase_section), purchaseRows(vehicle))
             Column(Modifier.padding(horizontal = FwTheme.spacing.gutter)) {
                 ActionRow(
                     icon = if (vehicle.isArchived) FwIcons.Unarchive else FwIcons.Archive,
@@ -196,130 +145,66 @@ internal fun VehicleDetailContent(
 }
 
 @Composable
-private fun Header(vehicle: Vehicle, odometerKm: Double, photo: ImageBitmap?) {
+private fun Header(vehicle: Vehicle, odometerKm: Double, kmPerUnit: Double?, photo: ImageBitmap?) {
     val card = Modifier.padding(horizontal = FwTheme.spacing.gutter).fillMaxWidth().clip(FwTheme.radius.card)
     if (photo == null) {
         // No photo: the type glyph on an ink block.
-        Column(card.background(FwTheme.colors.ink).padding(FwTheme.spacing.l)) {
+        Column(card.background(headerBlock()).padding(FwTheme.spacing.l)) {
             Icon(
                 painterResource(VehicleLabels.typeIcon(vehicle.type)),
                 null,
-                tint = FwTheme.colors.bg,
+                tint = Color.White,
                 modifier = Modifier.size(32.dp),
             )
             HeaderText(vehicle, odometerKm, Modifier.padding(top = 12.dp))
+            FwTileRow(vehicleTiles(vehicle, kmPerUnit), Modifier.padding(top = FwTheme.spacing.s))
         }
         return
     }
-    // The photo with the name over a scrim (design.md screen 22).
-    Box(card.height(PHOTO_HEIGHT)) {
-        Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        HeaderText(
-            vehicle,
-            odometerKm,
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(FwTheme.colors.ink.copy(alpha = 0f), FwTheme.colors.ink)))
-                .padding(start = FwTheme.spacing.l, end = FwTheme.spacing.l, top = 40.dp, bottom = FwTheme.spacing.l),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
+        // The photo with the name over a scrim (design.md screen 22).
+        Box(card.height(PHOTO_HEIGHT)) {
+            Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            HeaderText(
+                vehicle,
+                odometerKm,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(headerBlock().copy(alpha = 0f), headerBlock())))
+                    .padding(
+                        start = FwTheme.spacing.l,
+                        end = FwTheme.spacing.l,
+                        top = 40.dp,
+                        bottom = FwTheme.spacing.l,
+                    ),
+            )
+        }
+        FwTileRow(vehicleTiles(vehicle, kmPerUnit), Modifier.padding(horizontal = FwTheme.spacing.gutter))
     }
 }
 
 @Composable
 private fun HeaderText(vehicle: Vehicle, odometerKm: Double, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(vehicle.name, style = FwTheme.type.h1, color = FwTheme.colors.bg)
-        modelLine(vehicle)?.let { Text(it, style = FwTheme.type.bodyS, color = FwTheme.colors.bg) }
+        Text(vehicle.name, style = FwTheme.type.h1, color = Color.White)
+        modelLine(vehicle)?.let { Text(it, style = FwTheme.type.bodyS, color = Color.White) }
         Text(
             listOfNotNull(
                 vehicle.registrationNumber,
                 stringResource(R.string.garage_km, IndianNumberFormat.decimal(odometerKm, 0)),
             ).joinToString(" · "),
             style = FwTheme.type.monoS,
-            color = FwTheme.colors.bg.copy(alpha = 0.75f),
+            color = Color.White.copy(alpha = 0.75f),
         )
     }
 }
+
+/** A dark block in both themes, so the white name on it, or over a photo, always reads. */
+@Composable
+private fun headerBlock(): Color = FwTheme.colors.run { if (isDark) surface2 else ink }
 
 private val PHOTO_HEIGHT = 220.dp
-
-/** Custom parameters (PRD F-01.4, design.md screen 22): overrides for estimates, marked "manual". */
-@Composable
-private fun Custom(vehicle: Vehicle) {
-    val unit = stringResource(VehicleLabels.unit(vehicle.primaryTank?.energyType?.canonicalUnit ?: return))
-    val history = stringResource(R.string.detail_from_history)
-    val custom = vehicle.custom
-    Section(stringResource(R.string.detail_custom)) {
-        ValueRow(
-            stringResource(R.string.editor_custom_consumption),
-            custom.kmPerUnit?.let {
-                manual(IndianNumberFormat.decimal(it, 1) + " " + stringResource(R.string.editor_claimed_unit, unit))
-            },
-            empty = history,
-        )
-        HorizontalDivider(color = FwTheme.colors.line)
-        ValueRow(
-            stringResource(R.string.editor_custom_price),
-            custom.pricePerUnit?.let { manual(IndianNumberFormat.rupees(it) + "/" + unit) },
-            empty = history,
-        )
-        HorizontalDivider(color = FwTheme.colors.line)
-        ValueRow(
-            stringResource(R.string.editor_custom_range),
-            custom.rangeKm?.let { manual(stringResource(R.string.garage_km, IndianNumberFormat.decimal(it, 0))) },
-            empty = history,
-        )
-    }
-}
-
-@Composable
-private fun manual(value: String) = stringResource(R.string.detail_manual, value)
-
-/** Purchase details (design.md screen 22). */
-@Composable
-private fun Purchase(vehicle: Vehicle) {
-    Section(stringResource(R.string.editor_purchase_section)) {
-        ValueRow(
-            stringResource(R.string.editor_purchase_date),
-            vehicle.purchaseDate?.let {
-                IndianNumberFormat.date(it)
-            },
-        )
-        HorizontalDivider(color = FwTheme.colors.line)
-        ValueRow(
-            stringResource(R.string.editor_purchase_odometer),
-            vehicle.purchaseOdometerKm?.let {
-                stringResource(R.string.garage_km, IndianNumberFormat.decimal(it, 0))
-            },
-        )
-        HorizontalDivider(color = FwTheme.colors.line)
-        ValueRow(
-            stringResource(R.string.editor_purchase_price),
-            vehicle.purchasePrice?.let(IndianNumberFormat::rupeesWhole),
-        )
-    }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.padding(horizontal = FwTheme.spacing.gutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(title)
-        FwCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { content() }
-    }
-}
-
-@Composable
-private fun ValueRow(label: String, value: String?, mono: Boolean = false, empty: String? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = FwTheme.type.body, color = FwTheme.colors.ink, modifier = Modifier.weight(1f))
-        Text(
-            value ?: empty ?: stringResource(R.string.detail_not_set),
-            style = if (mono && value != null) FwTheme.type.monoS else FwTheme.type.label,
-            color = if (value == null) FwTheme.colors.ink3 else FwTheme.colors.ink,
-        )
-    }
-}
 
 @Composable
 private fun ActionRow(icon: Int, title: String, subtitle: String?, tint: Color, onClick: () -> Unit) {
@@ -387,7 +272,7 @@ private fun modelLine(vehicle: Vehicle): String? = listOfNotNull(
     if (vehicle.isHybrid) stringResource(R.string.editor_hybrid) else null,
 ).joinToString(" · ").ifEmpty { null }
 
-private fun normName(norm: EmissionNorm): Int = when (norm) {
+internal fun normName(norm: EmissionNorm): Int = when (norm) {
     EmissionNorm.BS3 -> R.string.norm_bs3
     EmissionNorm.BS4 -> R.string.norm_bs4
     EmissionNorm.BS6 -> R.string.norm_bs6

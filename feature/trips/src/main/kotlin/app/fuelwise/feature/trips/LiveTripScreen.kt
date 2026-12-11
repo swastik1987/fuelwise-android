@@ -32,10 +32,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.fuelwise.core.designsystem.component.FwEmptyState
-import app.fuelwise.core.designsystem.component.FwMetricTile
+import app.fuelwise.core.designsystem.component.FwEntryTile
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
+import app.fuelwise.core.designsystem.component.FwTileRow
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
@@ -163,25 +164,31 @@ private fun LivePanel(
                 modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FwMetricTile(
-                overline = stringResource(R.string.trips_live_elapsed),
-                value = clock(recording.elapsedMs(nowUtcMs)),
-                modifier = Modifier.weight(1f),
-            )
-            FwMetricTile(
-                overline = stringResource(R.string.trips_live_avg_speed),
-                value = recording.summary.averageKmh?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
-                unit = stringResource(R.string.trips_kmh),
-                modifier = Modifier.weight(1f),
-            )
-            FwMetricTile(
-                overline = stringResource(R.string.trips_stat_cost),
-                value = state.estimate?.let(IndianNumberFormat::rupeesWhole) ?: "—",
-                caption = stringResource(R.string.trips_est),
-                modifier = Modifier.weight(1f),
-            )
-        }
+        val tints = FwTheme.colors.tints
+        FwTileRow(
+            listOf(
+                FwEntryTile(
+                    clock(recording.elapsedMs(nowUtcMs)),
+                    caption = stringResource(R.string.trips_live_elapsed),
+                    captionIcon = FwIcons.Schedule,
+                    tint = tints.mileage,
+                ),
+                FwEntryTile(
+                    recording.summary.averageKmh?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
+                    stringResource(R.string.trips_kmh),
+                    stringResource(R.string.trips_live_avg_speed),
+                    FwIcons.Speed,
+                    tints.mileage,
+                ),
+                FwEntryTile(
+                    state.estimate?.let(IndianNumberFormat::rupeesWhole) ?: "—",
+                    stringResource(R.string.trips_est),
+                    stringResource(R.string.trips_stat_cost),
+                    FwIcons.Cash,
+                    tints.money,
+                ),
+            ),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (recording.paused) {
                 FwSecondaryButton(stringResource(R.string.trips_live_resume), actions.onResume, Modifier.weight(1f))

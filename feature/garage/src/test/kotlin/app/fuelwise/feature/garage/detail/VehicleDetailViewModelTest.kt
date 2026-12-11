@@ -2,6 +2,7 @@ package app.fuelwise.feature.garage.detail
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.fuelwise.core.domain.engine.ComputeConsumption
 import app.fuelwise.core.testing.FakeEntryRepository
 import app.fuelwise.core.testing.FakeTripRepository
 import app.fuelwise.core.testing.FakeVehiclePhotoRepository
@@ -30,6 +31,7 @@ class VehicleDetailViewModelTest {
         vehicles,
         FakeEntryRepository(refuels = SampleEntries.safariRefuels),
         FakeTripRepository(),
+        ComputeConsumption(),
         VehiclePhotoLoader(FakeVehiclePhotoRepository(), main.dispatcher),
     )
 
@@ -37,6 +39,7 @@ class VehicleDetailViewModelTest {
     fun theOdometerIsTheLastOneTypedNotTheOneItWasAddedWith() = runTest {
         val ready = viewModel.uiState.first { it is VehicleDetailUiState.Ready } as VehicleDetailUiState.Ready
         assertThat(ready.odometerKm).isEqualTo(44_310.0)
+        assertThat(ready.kmPerUnit!!).isWithin(0.1).of(15.4)
     }
 
     @Test

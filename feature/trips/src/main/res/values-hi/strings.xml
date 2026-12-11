@@ -54,7 +54,6 @@
     <string name="trips_detail_title">यात्रा</string>
     <string name="trips_edit">यात्रा बदलें</string>
     <string name="trips_delete">यात्रा हटाएँ</string>
-    <string name="trips_stat_distance">दूरी</string>
     <string name="trips_stat_duration">समय</string>
     <string name="trips_stat_cost">खर्च</string>
     <string name="trips_odometer_range">%1$s → %2$s</string>
@@ -118,6 +117,7 @@
     <string name="trips_stat_idle">रुका रहा</string>
     <string name="trips_map_live">अब तक के रास्ते का नक्शा</string>
     <string name="trips_map_route">रास्ते का नक्शा: %1$s</string>
+    <string name="trips_odometer">ओडोमीटर</string>
     <string name="trips_add_odometer">ओडोमीटर रीडिंग जोड़ें</string>
     <string name="trips_odometer_title">इस यात्रा के बाद ओडोमीटर</string>
     <string name="trips_odometer_body">यात्रा ख़त्म होने पर की रीडिंग लिखें। होम और इनसाइट्स की दूरी इसी से चलती है, बिना फ़ोन के चली दूरी भी।</string>

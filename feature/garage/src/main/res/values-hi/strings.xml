@@ -80,7 +80,6 @@
     <string name="detail_energy">फ़्यूल सेटअप</string>
     <string name="detail_primary">मुख्य</string>
     <string name="detail_not_set">नहीं डाला</string>
-    <string name="detail_efficiency">माइलेज</string>
     <string name="detail_registration">रजिस्ट्रेशन</string>
     <string name="detail_archive">गाड़ी आर्काइव करें</string>
     <string name="detail_unarchive">आर्काइव से वापस लाएँ</string>
@@ -117,4 +116,16 @@
     <string name="editor_car_bluetooth_change">दूसरी कार लिंक करें</string>
     <string name="editor_car_bluetooth_unlink">अनलिंक करें</string>
     <string name="editor_car_bluetooth_hint">इस कार का ब्लूटूथ जुड़ते ही इस वाहन की यात्रा शुरू होती है।</string>
+
+    <!-- Garage tiles and vehicle detail tiles (owner choice 11 Dec 2026). -->
+    <string name="garage_reminders_none">कुछ बाकी नहीं</string>
+    <string name="garage_documents_hint">बीमा, PUC, RC</string>
+    <string name="garage_fastag_hint">बैलेंस और टोल</string>
+    <string name="garage_prices_hint">आपका शहर, आज</string>
+    <string name="garage_import_hint">Excel या CSV</string>
+    <string name="garage_export_hint">CSV और रिपोर्ट</string>
+    <string name="garage_settings_hint">यूनिट, थीम, प्राइवेसी</string>
+    <string name="detail_tile_mileage">माइलेज</string>
+    <string name="detail_tile_range">फ़ुल टैंक</string>
+    <string name="detail_tile_km">km</string>
 </resources>

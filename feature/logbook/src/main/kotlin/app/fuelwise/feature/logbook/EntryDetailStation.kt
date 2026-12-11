@@ -21,9 +21,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwOptionRow
-import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSheet
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.component.FwTextField
@@ -50,9 +52,13 @@ internal data class StationActions(
 @Composable
 internal fun StationCard(refuel: Refuel, onEdit: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.detail_station))
+        FwSectionHeader(stringResource(R.string.detail_station))
         FwCard(contentPadding = PaddingValues(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
+            ) {
+                FwIconBadge(FwBadge(FwIcons.Map, FwTheme.colors.badges.upkeep))
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     Text(
                         refuel.stationName ?: stringResource(R.string.detail_station_none),

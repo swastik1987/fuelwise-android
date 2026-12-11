@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fw_window_background">#0D0D0E</color>
+    <color name="ic_launcher_background">#17181C</color>
+    <color name="fw_icon_ink">#FFFFFF</color>
+    <color name="fw_icon_accent">#FFB454</color>
 </resources>

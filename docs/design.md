@@ -322,7 +322,8 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - **Empty:** illustration of an open logbook, "Nothing logged yet", primary "Log your first fill-up".
 
 **13. Entry detail**
-- Hero amount, key facts list (qty, price/unit, odo, distance since last, efficiency for this interval with "i" formula), station with map thumbnail, photos, notes, edit/delete.
+- **Hero (11 Dec 2026):** saffron card for a fill-up or charge (amount, date, "i" for the formula; tiles: this tank's mileage, quantity with price, km since the last fill), or the category's colour for an expense.
+- Facts as icon rows (`FwRowCard`: colour badge, value, what it is), station with map thumbnail, photos, notes, edit/delete.
 
 ### Insights
 
@@ -358,6 +359,8 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - If automatic trips are off: a quiet card "Record trips automatically" → screen 32.
 - Automatic trips show a small "auto" tag and a stop marker when a likely fill-up was detected. Swipe actions: "Not my drive" (delete), "Change vehicle".
 
+**Trip detail since 11 Dec 2026:** a teal hero with the distance, purpose, places and the route's shape; tiles for time, speeds, idle time and cost; the map; odometer and costs as icon rows.
+
 **18. Live trip ★**
 - Map (70% height) with live polyline in accent.
 - Bottom panel: Geist Mono distance "23.4 km", elapsed time, avg speed, est. cost.
@@ -380,11 +383,11 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 ### Garage and utilities
 
 **21. Garage ★**
-- Vehicle cards: photo, name, reg no in Geist Mono, odometer, fuel tags. "Add vehicle" card at the end.
-- **List rows:** Reminders (count due) · Documents (count expiring) · FASTag (est. balance) · Fuel prices · Trips · Backup & sync (status dot) · Settings.
+- Vehicle cards: photo, name, reg no in Geist Mono, odometer, fuel tags, tinted by fuel. "+" in the top bar adds a vehicle.
+- **Tiles, two a row (11 Dec 2026):** Reminders (count due) · Documents (count expiring) · FASTag (est. balance) · Fuel prices · Trips · Backup & sync (status dot) · Settings.
 
 **22. Vehicle detail / edit**
-- Header photo with name overlay.
+- Header photo with name overlay (a dark block without one), then tiles: mileage, tank, full-tank range. Facts as icon rows.
 - **Sections:** Energy setup (tanks), Claimed mileage, Custom parameters (marked "manual"), Emission norm, Purchase details, "Car Bluetooth for automatic trips" (pick paired device), Archive / Delete.
 
 **23. Reminders**

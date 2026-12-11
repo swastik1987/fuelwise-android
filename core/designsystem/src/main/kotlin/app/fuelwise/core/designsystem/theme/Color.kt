@@ -2,6 +2,7 @@ package app.fuelwise.core.designsystem.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /** Colour tokens from docs/design.md §4.1. Read them through [FwTheme.colors]; never use raw colours in features. */
 @Immutable
@@ -201,3 +202,21 @@ object EnergyColors {
     val Electric = Color(0xFF00B3C7)
     val Premium = Color(0xFFE85D9E)
 }
+
+/** A hero card in a badge's colour (owner choice 11 Dec 2026): details pages take their entry's colour. */
+fun FwColors.heroOf(badge: Color): FwHero = if (isDark) {
+    FwHero(
+        container = lerp(badge, Color.Black, DARK_HERO),
+        content = Color.White,
+        muted = lerp(badge, Color.White, DARK_HERO_TEXT),
+        tile = lerp(badge, Color.Black, DARK_HERO_TILE),
+        tileInk = Color.White,
+        tileMuted = lerp(badge, Color.White, DARK_HERO_TEXT),
+    )
+} else {
+    hero.copy(container = badge, content = Color.White, muted = Color.White)
+}
+
+private const val DARK_HERO = 0.45f
+private const val DARK_HERO_TILE = 0.25f
+private const val DARK_HERO_TEXT = 0.75f

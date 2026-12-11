@@ -321,3 +321,30 @@ fun FwRouteThumbnail(xs: FloatArray?, ys: FloatArray?, @DrawableRes fallbackIcon
         }
     }
 }
+
+/** A route drawn across a hero card: [xs] and [ys] in 0..1, scaled to fit the width and centred. */
+@Composable
+fun FwRouteLine(xs: FloatArray, ys: FloatArray, color: Color, modifier: Modifier = Modifier) {
+    if (xs.size < 2) return
+    val start = FwTheme.colors.tints.better.container
+    val end = FwTheme.colors.badges.chartFuel
+    val stroke = FwTheme.size.routeStroke
+    val dot = FwTheme.size.routeDot
+    Canvas(modifier.fillMaxWidth().height(FwTheme.size.chartPreview).padding(dot)) {
+        val width = (xs.max() - xs.min()).coerceAtLeast(MIN_SPAN)
+        val height = (ys.max() - ys.min()).coerceAtLeast(MIN_SPAN)
+        val scale = minOf(size.width / width, size.height / height)
+        val left = (size.width - width * scale) / 2 - xs.min() * scale
+        val top = (size.height - height * scale) / 2 - ys.min() * scale
+        val points = xs.indices.map { Offset(left + xs[it] * scale, top + ys[it] * scale) }
+        val path = Path().apply {
+            moveTo(points[0].x, points[0].y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+        drawPath(path, color, style = Stroke(stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(start, dot.toPx(), points.first())
+        drawCircle(end, dot.toPx(), points.last())
+    }
+}
+
+private const val MIN_SPAN = 0.05f

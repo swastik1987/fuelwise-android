@@ -4,6 +4,7 @@ import app.fuelwise.core.domain.engine.ComputeConsumption
 import app.fuelwise.core.domain.engine.FillUp
 import app.fuelwise.core.domain.engine.IntervalResult
 import app.fuelwise.core.model.Refuel
+import app.fuelwise.core.model.Vehicle
 import javax.inject.Inject
 
 /**
@@ -30,3 +31,10 @@ class LookupIntervals @Inject constructor(private val consumption: ComputeConsum
         (r as? IntervalResult.Measured)?.let { id to it.interval.kmPerUnit }
     }.toMap()
 }
+
+/** Measured average of [vehicle]'s primary tank; null until a full tank has closed (PRD F-03.1). */
+fun averageKmPerUnit(vehicle: Vehicle, refuels: List<Refuel>, consumption: ComputeConsumption): Double? = consumption(
+    refuels.filter { it.tankId == vehicle.primaryTank?.id }.map {
+        FillUp(it.id, it.odometerKm, it.dateTimeUtcMs, it.quantity, it.isFull, it.missedPrevious)
+    },
+).average?.kmPerUnit

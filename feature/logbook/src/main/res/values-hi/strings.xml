@@ -21,12 +21,10 @@
     <string name="detail_fill_up">फ़्यूल</string>
     <string name="detail_charge">चार्जिंग</string>
     <string name="detail_expense">खर्च</string>
-    <string name="detail_quantity">मात्रा</string>
-    <string name="detail_price">दाम प्रति %1$s</string>
     <string name="detail_discount">छूट</string>
+    <string name="detail_km_unit">km</string>
     <string name="detail_odometer">ओडोमीटर</string>
     <string name="detail_since_last">पिछली बार से</string>
-    <string name="detail_fill_type">भरवाया</string>
     <string name="detail_full">फ़ुल टंकी</string>
     <string name="detail_partial">थोड़ा</string>
     <string name="detail_soc">%1$d%% → %2$d%%</string>
@@ -51,7 +49,7 @@
     <string name="detail_notes">नोट</string>
     <string name="detail_photos">फ़ोटो</string>
     <string name="detail_photo">एंट्री की फ़ोटो</string>
-    <string name="detail_this_interval">यह हिस्सा</string>
+    <string name="detail_this_interval">इस टैंक में</string>
     <string name="detail_interval_baseline">शुरुआत: माइलेज यहीं से गिना जाएगा</string>
     <string name="detail_interval_partial">थोड़ा: अगली फ़ुल टंकी में जुड़ेगा</string>
     <string name="detail_interval_invalid">नहीं मापा गया (एंट्री छूटी या ओडोमीटर में गड़बड़)</string>

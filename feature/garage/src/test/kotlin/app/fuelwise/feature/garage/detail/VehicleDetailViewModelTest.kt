@@ -2,9 +2,12 @@ package app.fuelwise.feature.garage.detail
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.fuelwise.core.testing.FakeEntryRepository
+import app.fuelwise.core.testing.FakeTripRepository
 import app.fuelwise.core.testing.FakeVehiclePhotoRepository
 import app.fuelwise.core.testing.FakeVehicleRepository
 import app.fuelwise.core.testing.MainDispatcherRule
+import app.fuelwise.core.testing.SampleEntries
 import app.fuelwise.core.testing.SampleVehicles
 import app.fuelwise.feature.garage.photo.VehiclePhotoLoader
 import com.google.common.truth.Truth.assertThat
@@ -25,8 +28,16 @@ class VehicleDetailViewModelTest {
     private val viewModel = VehicleDetailViewModel(
         SavedStateHandle(mapOf("vehicleId" to "safari")),
         vehicles,
+        FakeEntryRepository(refuels = SampleEntries.safariRefuels),
+        FakeTripRepository(),
         VehiclePhotoLoader(FakeVehiclePhotoRepository(), main.dispatcher),
     )
+
+    @Test
+    fun theOdometerIsTheLastOneTypedNotTheOneItWasAddedWith() = runTest {
+        val ready = viewModel.uiState.first { it is VehicleDetailUiState.Ready } as VehicleDetailUiState.Ready
+        assertThat(ready.odometerKm).isEqualTo(44_310.0)
+    }
 
     @Test
     fun deleteConfirmationNeedsTheVehicleName() {

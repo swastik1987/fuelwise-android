@@ -434,6 +434,29 @@ class TripsTest {
     }
 
     @Test
+    fun theNextTripsOdometerHintStartsFromTheLastTripsReading() = runTest {
+        val earlier = mysuru.copy(
+            id = "earlier",
+            startUtcMs = SampleEntries.at(2026, 10, 10, 8),
+            endUtcMs = SampleEntries.at(2026, 10, 10, 9),
+            startOdometerKm = null,
+            endOdometerKm = 44_000.0,
+        )
+        val gps = mysuru.copy(
+            id = "gps",
+            source = TripSource.Gps,
+            startOdometerKm = null,
+            endOdometerKm = null,
+            distanceKm = 23.4,
+        )
+        val vm = detail(FakeTripRepository(listOf(gps, earlier)), tripId = "gps")
+        val state = vm.state.first { !it.loading }
+        assertThat(state.odometerHint!!).isWithin(0.01).of(44_023.4)
+        // Below that reading can't be right, though it's above the last fill-up's.
+        assertThat(vm.saveOdometer("43900")).isFalse()
+    }
+
+    @Test
     fun rangeExportWritesOneTrackPerRecordedTrip() = runTest {
         val route = liveState().recording!!.route
         val repo = FakeTripRepository(listOf(mysuru))

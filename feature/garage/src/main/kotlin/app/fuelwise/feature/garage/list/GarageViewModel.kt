@@ -10,7 +10,9 @@ import app.fuelwise.core.data.repository.DocumentRepository
 import app.fuelwise.core.data.repository.EntryRepository
 import app.fuelwise.core.data.repository.FastagRepository
 import app.fuelwise.core.data.repository.ObserveReminderStatuses
+import app.fuelwise.core.data.repository.TripRepository
 import app.fuelwise.core.data.repository.VehicleRepository
+import app.fuelwise.core.domain.entry.latestOdometerKm
 import app.fuelwise.core.domain.recurrence.balance
 import app.fuelwise.core.domain.reminder.Urgency
 import app.fuelwise.core.model.Money
@@ -45,6 +47,8 @@ sealed interface GarageUiState {
         val backup: BackupHealth = BackupHealth.Off,
         /** Card photos (design.md screen 21), by vehicle id. */
         val photos: Map<String, ImageBitmap> = emptyMap(),
+        /** Each vehicle's odometer as last typed, by vehicle id. */
+        val odometers: Map<String, Double> = emptyMap(),
     ) : GarageUiState
 }
 
@@ -63,6 +67,7 @@ class GarageViewModel @Inject constructor(
     documents: DocumentRepository,
     fastag: FastagRepository,
     entries: EntryRepository,
+    trips: TripRepository,
     backupSettings: BackupSettingsRepository,
     photos: VehiclePhotoLoader,
     clock: Clock,
@@ -91,8 +96,19 @@ class GarageViewModel @Inject constructor(
         )
     }
 
+    private val odometers = combine(
+        vehicles.observeVehicles(includeArchived = true),
+        entries.observeAllRefuels(),
+        entries.observeAllExpenses(),
+        trips.observeTrips(),
+    ) { list, refuels, expenses, tripList ->
+        list.associate { it.id to latestOdometerKm(it, refuels, expenses, tripList) }
+    }
+
     val uiState: StateFlow<GarageUiState> =
-        combine(ready, photos.observe(CARD_PX).onStart { emit(emptyMap()) }) { s, p -> s.copy(photos = p) }
+        combine(ready, photos.observe(CARD_PX).onStart { emit(emptyMap()) }, odometers) { s, p, o ->
+            s.copy(photos = p, odometers = o)
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GarageUiState.Loading)
 
     private val eventChannel = Channel<GarageEvent>(Channel.BUFFERED)

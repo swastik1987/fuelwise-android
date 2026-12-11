@@ -75,6 +75,7 @@ internal fun VehicleDetailScreen(
             onDelete = { onDelete(s.vehicle.id) },
             confirmationMatches = { typed -> viewModel.confirmationMatches(typed, s.vehicle) },
             photo = s.photo,
+            odometerKm = s.odometerKm,
         )
     }
 }
@@ -89,6 +90,7 @@ internal fun VehicleDetailContent(
     onDelete: () -> Unit,
     confirmationMatches: (String) -> Boolean,
     photo: ImageBitmap? = null,
+    odometerKm: Double = vehicle.startOdometerKm,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(FwTheme.colors.bg)) {
@@ -106,7 +108,7 @@ internal fun VehicleDetailContent(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = FwTheme.spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xl),
         ) {
-            Header(vehicle, photo)
+            Header(vehicle, odometerKm, photo)
             Section(stringResource(R.string.detail_energy)) {
                 vehicle.tanks.forEachIndexed { index, tank ->
                     if (index > 0) HorizontalDivider(color = FwTheme.colors.line)
@@ -194,7 +196,7 @@ internal fun VehicleDetailContent(
 }
 
 @Composable
-private fun Header(vehicle: Vehicle, photo: ImageBitmap?) {
+private fun Header(vehicle: Vehicle, odometerKm: Double, photo: ImageBitmap?) {
     val card = Modifier.padding(horizontal = FwTheme.spacing.gutter).fillMaxWidth().clip(FwTheme.radius.card)
     if (photo == null) {
         // No photo: the type glyph on an ink block.
@@ -205,7 +207,7 @@ private fun Header(vehicle: Vehicle, photo: ImageBitmap?) {
                 tint = FwTheme.colors.bg,
                 modifier = Modifier.size(32.dp),
             )
-            HeaderText(vehicle, Modifier.padding(top = 12.dp))
+            HeaderText(vehicle, odometerKm, Modifier.padding(top = 12.dp))
         }
         return
     }
@@ -214,6 +216,7 @@ private fun Header(vehicle: Vehicle, photo: ImageBitmap?) {
         Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         HeaderText(
             vehicle,
+            odometerKm,
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
@@ -224,14 +227,14 @@ private fun Header(vehicle: Vehicle, photo: ImageBitmap?) {
 }
 
 @Composable
-private fun HeaderText(vehicle: Vehicle, modifier: Modifier) {
+private fun HeaderText(vehicle: Vehicle, odometerKm: Double, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(vehicle.name, style = FwTheme.type.h1, color = FwTheme.colors.bg)
         modelLine(vehicle)?.let { Text(it, style = FwTheme.type.bodyS, color = FwTheme.colors.bg) }
         Text(
             listOfNotNull(
                 vehicle.registrationNumber,
-                stringResource(R.string.garage_km, IndianNumberFormat.decimal(vehicle.startOdometerKm, 0)),
+                stringResource(R.string.garage_km, IndianNumberFormat.decimal(odometerKm, 0)),
             ).joinToString(" · "),
             style = FwTheme.type.monoS,
             color = FwTheme.colors.bg.copy(alpha = 0.75f),

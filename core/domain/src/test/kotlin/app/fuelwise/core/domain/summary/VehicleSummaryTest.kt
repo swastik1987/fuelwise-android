@@ -3,6 +3,7 @@ package app.fuelwise.core.domain.summary
 import app.fuelwise.core.domain.engine.ComputeConsumption
 import app.fuelwise.core.domain.engine.ComputeCostMetrics
 import app.fuelwise.core.domain.engine.ComputePredictions
+import app.fuelwise.core.domain.trip.withEndOdometer
 import app.fuelwise.core.model.Category
 import app.fuelwise.core.model.EnergyType
 import app.fuelwise.core.model.Expense
@@ -149,6 +150,28 @@ class VehicleSummaryTest {
     }
 
     private fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+
+    // The car is also driven without this phone (owner report, 11 Dec 2026): only the odometer knows those km.
+    private val lastFill = listOf(fill("a", day(2026, 9, 30), 41_000.0))
+
+    @Test
+    fun `an odometer typed after a trip brings in the km driven without the phone`() {
+        // A new vehicle: one fill, no mileage yet. 20 km recorded, but the odometer moved 500.
+        val trip = auto("t", day(2026, 10, 10), 20.0).withEndOdometer(41_500.0, floorKm = 41_000.0)!!
+        val result = summary(safari, lastFill, emptyList(), categories, zone, listOf(trip))
+        assertThat(result.month.distance!!.km).isGreaterThan(450.0)
+        assertThat(result.month.distance.km + result.previousMonth.distance!!.km).isAtLeast(500.0)
+        assertThat(result.months.first().metrics.distance!!.km).isGreaterThan(450.0)
+    }
+
+    @Test
+    fun `a fill-up brings in the km driven since the one before, even from last month`() {
+        val october = lastFill + fill("b", day(2026, 10, 12), 41_600.0).copy(isFull = false) +
+            fill("c", day(2026, 10, 15), 41_700.0).copy(isFull = false)
+        val result = summary(safari, october, emptyList(), categories, zone)
+        // 700 km since 30 September, not just the 100 between October's two fills.
+        assertThat(result.month.distance!!.km).isGreaterThan(640.0)
+    }
 
     private fun auto(id: String, start: Long, km: Double) = Trip(
         id = id,

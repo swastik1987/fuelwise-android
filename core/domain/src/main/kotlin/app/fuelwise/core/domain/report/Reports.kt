@@ -143,7 +143,7 @@ class BuildReports @Inject constructor(
         val included = categories.associate { it.id to it.includeInCostPerKm }
         val spends = mine.map { Spend(it.paid, it.dateTimeUtcMs, Spend.Kind.Energy) } +
             myExpenses.map { Spend(it.amount, it.dateTimeUtcMs, Spend.Kind.Expense, included[it.categoryId] ?: true) }
-        val metrics = costMetrics(spends, odometerReadings(vehicle, mine, myExpenses), span)
+        val metrics = costMetrics(spends, odometerReadings(vehicle, mine, myExpenses, history.trips), span)
         val tanks = vehicle.tanks.associateBy { it.id }
         val fills = mine.filter { it.dateTimeUtcMs in span }
         val energy = fills.groupBy { tanks[it.tankId]?.energyType }

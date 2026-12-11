@@ -145,7 +145,8 @@ private const val SECONDS_PER_HOUR = 3_600.0
  */
 fun Trip.withEndOdometer(endKm: Double, floorKm: Double? = null): Trip? {
     if (endKm <= 0.0 || (floorKm != null && endKm < floorKm)) return null
-    val start = startOdometerKm ?: (endKm - distanceKm).takeIf { it >= 0.0 }
+    // Never below the last known reading: a recording that overran must not pull the odometer back.
+    val start = startOdometerKm ?: (endKm - distanceKm).coerceAtLeast(floorKm ?: -1.0).takeIf { it >= 0.0 }
     if (start != null && endKm < start) return null
     return copy(startOdometerKm = start, endOdometerKm = endKm)
 }

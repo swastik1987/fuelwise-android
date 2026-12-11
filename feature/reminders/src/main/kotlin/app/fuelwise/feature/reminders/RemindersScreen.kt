@@ -46,9 +46,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwFilterChip
+import app.fuelwise.core.designsystem.component.FwIconBadge
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
+import app.fuelwise.core.designsystem.component.FwTag
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -56,6 +62,7 @@ import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.reminder.ReminderStatus
 import app.fuelwise.core.domain.reminder.Urgency
 import app.fuelwise.core.ui.care.CareLabels
+import app.fuelwise.core.ui.care.reminderBadge
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -128,12 +135,13 @@ internal fun RemindersContent(
                 }
             },
         )
-        FwSegmentedControl(
-            options = listOf(stringResource(R.string.reminders_upcoming), stringResource(R.string.reminders_done)),
-            selectedIndex = tab,
-            onSelect = { tab = it },
-            modifier = Modifier.padding(horizontal = FwTheme.spacing.gutter, vertical = 8.dp),
-        )
+        Row(
+            Modifier.padding(horizontal = FwTheme.spacing.gutter),
+            horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
+        ) {
+            FwFilterChip(stringResource(R.string.reminders_upcoming), tab == 0, { tab = 0 }, icon = FwIcons.Schedule)
+            FwFilterChip(stringResource(R.string.reminders_done), tab == 1, { tab = 1 }, icon = FwIcons.Check)
+        }
         if (!canNotify && state.upcoming.isNotEmpty()) NotificationsBanner(onEnableNotifications)
         if (state.loading) return@Column
         if (tab == 0) Upcoming(state, onAdd, onOpen) else Done(state)
@@ -146,11 +154,17 @@ private fun NotificationsBanner(onEnable: () -> Unit) {
         Modifier.padding(horizontal = FwTheme.spacing.gutter, vertical = 4.dp),
         contentPadding = PaddingValues(16.dp),
     ) {
-        Text(
-            stringResource(R.string.reminders_notifications_off),
-            style = FwTheme.type.bodyS,
-            color = FwTheme.colors.ink,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
+        ) {
+            FwIconBadge(FwBadge(FwIcons.Notifications, FwTheme.colors.badges.fuel))
+            Text(
+                stringResource(R.string.reminders_notifications_off),
+                style = FwTheme.type.bodyS,
+                color = FwTheme.colors.ink,
+            )
+        }
         FwTextButton(stringResource(R.string.reminders_notifications_turn_on), onEnable)
     }
 }
@@ -174,6 +188,7 @@ private fun Upcoming(state: RemindersUiState, onAdd: () -> Unit, onOpen: (String
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = FwTheme.spacing.gutter, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
     ) {
         grouped.forEach { (vehicleId, list) ->
             if (grouped.size > 1) {
@@ -191,54 +206,32 @@ private fun Upcoming(state: RemindersUiState, onAdd: () -> Unit, onOpen: (String
     }
 }
 
+/** One reminder as its own card: its icon, when it is due, and a coloured status. */
 @Composable
 internal fun ReminderRow(status: ReminderStatus, onClick: () -> Unit) {
     val r = status.reminder
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier.size(40.dp).background(FwTheme.colors.surface2, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(CareLabels.reminderIcon(r.kind)),
-                null,
-                tint = FwTheme.colors.ink,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
+    FwRowCard(
+        listOf(
+            FwRow(
+                reminderBadge(r.kind),
                 r.title ?: stringResource(CareLabels.reminder(r.kind)),
-                style = FwTheme.type.body,
-                color = FwTheme.colors.ink,
-            )
-            Text(dueText(status), style = FwTheme.type.caption, color = FwTheme.colors.ink2)
-        }
-        UrgencyPill(status.urgency)
-    }
+                dueText(status),
+                onClick = onClick,
+                trailing = { UrgencyTag(status.urgency) },
+            ),
+        ),
+    )
 }
 
 @Composable
-private fun UrgencyPill(urgency: Urgency) {
-    val (label, color) = when (urgency) {
-        Urgency.Overdue -> R.string.urgency_overdue to FwTheme.colors.negative
-        Urgency.Due -> R.string.urgency_due to FwTheme.colors.warning
-        Urgency.Soon -> R.string.urgency_soon to FwTheme.colors.ink2
-        Urgency.Later -> R.string.urgency_later to FwTheme.colors.ink3
+private fun UrgencyTag(urgency: Urgency) {
+    val tints = FwTheme.colors.tints
+    when (urgency) {
+        Urgency.Overdue -> FwTag(stringResource(R.string.urgency_overdue), tints.worse)
+        Urgency.Due -> FwTag(stringResource(R.string.urgency_due), tints.fuel)
+        Urgency.Soon -> FwTag(stringResource(R.string.urgency_soon), tints.neutral)
+        Urgency.Later -> FwTag(stringResource(R.string.urgency_later), tints.neutral)
     }
-    Text(
-        stringResource(label),
-        style = FwTheme.type.caption,
-        color = color,
-        modifier = Modifier.background(
-            color.copy(alpha = PILL_ALPHA),
-            FwTheme.radius.pill,
-        ).padding(horizontal = 10.dp, vertical = 4.dp),
-    )
 }
 
 /** "in 12 days · 16 Nov 2026", "in ~420 km", "3 days overdue". Whichever comes first leads. */
@@ -281,38 +274,37 @@ private fun Done(state: RemindersUiState) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = FwTheme.spacing.gutter, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
     ) {
         items(state.done, key = { it.id }) { c ->
             val reminder = state.titles[c.reminderId]
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(FwIcons.CheckCircleFilled),
-                    null,
-                    tint = FwTheme.colors.positive,
-                    modifier = Modifier.size(20.dp),
-                )
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        reminder?.let { it.title ?: stringResource(CareLabels.reminder(it.kind)) }
-                            ?: stringResource(R.string.reminders_completed),
-                        style = FwTheme.type.body,
-                        color = FwTheme.colors.ink,
-                    )
-                    Text(
-                        listOfNotNull(
-                            IndianNumberFormat.date(
-                                Instant.ofEpochMilli(c.completedAtUtcMs).atZone(ZoneId.systemDefault()).toLocalDate(),
-                            ),
-                            c.odometerKm?.let { "${IndianNumberFormat.group(it.roundToLong())} km" },
-                            state.vehicles.firstOrNull { it.id == c.vehicleId }?.name,
-                        ).joinToString(" · "),
-                        style = FwTheme.type.caption,
-                        color = FwTheme.colors.ink2,
-                    )
-                }
-            }
+            val title = reminder?.let { it.title ?: stringResource(CareLabels.reminder(it.kind)) }
+                ?: stringResource(R.string.reminders_completed)
+            val details = listOfNotNull(
+                IndianNumberFormat.date(
+                    Instant.ofEpochMilli(c.completedAtUtcMs).atZone(ZoneId.systemDefault()).toLocalDate(),
+                ),
+                c.odometerKm?.let { "${IndianNumberFormat.group(it.roundToLong())} km" },
+                state.vehicles.firstOrNull { it.id == c.vehicleId }?.name,
+            ).joinToString(" · ")
+            FwRowCard(
+                listOf(
+                    FwRow(
+                        reminder?.let { reminderBadge(it.kind) }
+                            ?: FwBadge(FwIcons.Check, FwTheme.colors.badges.other),
+                        title,
+                        details,
+                        trailing = {
+                            Icon(
+                                painterResource(FwIcons.CheckCircleFilled),
+                                null,
+                                Modifier.size(FwTheme.spacing.l),
+                                FwTheme.colors.positive,
+                            )
+                        },
+                    ),
+                ),
+            )
         }
     }
 }
-
-private const val PILL_ALPHA = 0.12f

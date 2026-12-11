@@ -37,14 +37,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwIconRow
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwRow
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
+import app.fuelwise.core.designsystem.component.FwTag
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.Document
 import app.fuelwise.core.model.Vehicle
 import app.fuelwise.core.ui.care.CareLabels
+import app.fuelwise.core.ui.care.documentBadge
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -119,57 +123,57 @@ internal fun DocumentsContent(
 
 @Composable
 internal fun DocumentCard(doc: Document, vehicle: Vehicle?, nowUtcMs: Long, onClick: () -> Unit) {
-    FwCard(onClick = onClick, contentPadding = PaddingValues(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painterResource(CareLabels.documentIcon(doc.type)),
-                null,
-                tint = FwTheme.colors.ink,
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
+    val owner = listOfNotNull(vehicle?.name, doc.issuer ?: doc.insurance?.insurer).joinToString(" · ")
+    FwCard(
+        Modifier.fillMaxWidth(),
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = FwTheme.spacing.s, vertical = FwTheme.spacing.xs),
+    ) {
+        FwIconRow(
+            FwRow(
+                documentBadge(doc.type),
                 stringResource(CareLabels.document(doc.type)),
-                style = FwTheme.type.label,
-                color = FwTheme.colors.ink,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
-            )
-            ExpiryChip(doc.expiryDateUtcMs, nowUtcMs)
-        }
-        doc.number?.let {
-            Text(it, style = FwTheme.type.mono, color = FwTheme.colors.ink, modifier = Modifier.padding(top = 14.dp))
-        }
-        Text(
-            listOfNotNull(vehicle?.name, doc.issuer ?: doc.insurance?.insurer).joinToString(" · "),
-            style = FwTheme.type.caption,
-            color = FwTheme.colors.ink2,
-            modifier = Modifier.padding(top = 4.dp),
+                owner.ifEmpty { null },
+                trailing = { ExpiryTag(doc.expiryDateUtcMs, nowUtcMs) },
+            ),
         )
+        doc.number?.let {
+            Text(
+                it,
+                style = FwTheme.type.mono.copy(
+                    fontSize = FwTheme.type.body.fontSize,
+                    lineHeight = FwTheme.type.body.lineHeight,
+                ),
+                color = FwTheme.colors.ink,
+                modifier = Modifier
+                    .padding(bottom = FwTheme.spacing.xxs)
+                    .fillMaxWidth()
+                    .background(FwTheme.colors.tints.neutral.container, FwTheme.radius.entryTile)
+                    .padding(horizontal = FwTheme.spacing.s, vertical = FwTheme.spacing.xs),
+            )
+        }
     }
 }
 
 @Composable
-internal fun ExpiryChip(expiryUtcMs: Long?, nowUtcMs: Long) {
+internal fun ExpiryTag(expiryUtcMs: Long?, nowUtcMs: Long) {
     val expiry = expiryUtcMs ?: return
+    val tints = FwTheme.colors.tints
     val zone = ZoneId.systemDefault()
     val days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(nowUtcMs).atZone(zone).toLocalDate(), expiry.toDate(zone))
-    val (text, color) = when {
-        days < 0 -> stringResource(R.string.expiry_expired) to FwTheme.colors.negative
+    when {
+        days < 0 -> FwTag(stringResource(R.string.expiry_expired), tints.worse)
 
-        days <= EXPIRING_DAYS -> pluralStringResource(R.plurals.expiry_in_days, days.toInt(), days.toInt()) to
-            FwTheme.colors.warning
+        days <= EXPIRING_DAYS -> FwTag(
+            pluralStringResource(R.plurals.expiry_in_days, days.toInt(), days.toInt()),
+            tints.fuel,
+        )
 
-        else -> stringResource(R.string.expiry_valid_until, IndianNumberFormat.date(expiry.toDate(zone))) to
-            FwTheme.colors.positive
+        else -> FwTag(
+            stringResource(R.string.expiry_valid_until, IndianNumberFormat.date(expiry.toDate(zone))),
+            tints.better,
+        )
     }
-    Text(
-        text,
-        style = FwTheme.type.caption,
-        color = color,
-        modifier = Modifier.background(
-            color.copy(alpha = CHIP_ALPHA),
-            FwTheme.radius.pill,
-        ).padding(horizontal = 10.dp, vertical = 4.dp),
-    )
 }
 
 @Composable
@@ -222,17 +226,18 @@ internal fun DocumentViewContent(
             verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.l),
         ) {
             FwCard(contentPadding = PaddingValues(24.dp)) {
-                FwOverline(
-                    listOfNotNull(
+                FwIconRow(
+                    FwRow(
+                        documentBadge(doc.type),
                         stringResource(CareLabels.document(doc.type)),
                         state.vehicle?.name,
-                    ).joinToString(" · "),
+                    ),
                 )
                 Text(
                     doc.number ?: "—",
                     style = FwTheme.type.mono.copy(
-                        fontSize = FwTheme.type.display.fontSize,
-                        lineHeight = FwTheme.type.display.lineHeight,
+                        fontSize = FwTheme.type.h2.fontSize,
+                        lineHeight = FwTheme.type.h2.lineHeight,
                     ),
                     color = FwTheme.colors.ink,
                     modifier = Modifier.padding(vertical = 12.dp),
@@ -247,7 +252,7 @@ internal fun DocumentViewContent(
                         color = FwTheme.colors.ink,
                     )
                 }
-                ExpiryChip(doc.expiryDateUtcMs, state.nowUtcMs)
+                ExpiryTag(doc.expiryDateUtcMs, state.nowUtcMs)
                 (doc.issuer ?: doc.insurance?.insurer)?.let {
                     Text(
                         it,
@@ -299,6 +304,5 @@ private fun Context.openApp(packageName: String) {
 private fun Long.toDate(zone: ZoneId): LocalDate = Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
 
 private const val EXPIRING_DAYS = 30L
-private const val CHIP_ALPHA = 0.12f
 internal const val DIGILOCKER = "com.digilocker.android"
 internal const val MPARIVAHAN = "com.nic.mparivahan"

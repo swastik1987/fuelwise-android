@@ -41,10 +41,14 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.designsystem.component.Delta
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwDeltaChip
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwHeroCard
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSparkline
@@ -210,15 +214,23 @@ internal fun PricesContent(state: PricesUiState, actions: PricesActions, pickCit
 
 @Composable
 private fun HomeCity(home: CityPrices, state: PricesUiState, onChange: () -> Unit, onEdit: (PriceFuel) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val rows = home.summary.rows
+    // The vehicle's own fuel leads; failing that, the first fuel with a price.
+    val lead = rows.filter { it.latest != null }.let { priced ->
+        priced.firstOrNull { it.fuel.matches(state.energy) } ?: priced.firstOrNull()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.s)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            Modifier.fillMaxWidth().heightIn(min = FwTheme.size.minTouchTarget),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                FwOverline(stringResource(R.string.prices_home_city))
                 Text(home.city.name, style = FwTheme.type.h2, color = FwTheme.colors.ink)
-                Text(home.city.state, style = FwTheme.type.caption, color = FwTheme.colors.ink2)
+                Text(
+                    stringResource(R.string.prices_home_city) + " · " + home.city.state,
+                    style = FwTheme.type.caption,
+                    color = FwTheme.colors.ink2,
+                )
             }
             val changeCd = stringResource(R.string.prices_change_city_cd, home.city.name)
             FwTextButton(
@@ -227,9 +239,8 @@ private fun HomeCity(home: CityPrices, state: PricesUiState, onChange: () -> Uni
                 Modifier.semantics { contentDescription = changeCd },
             )
         }
-        FwCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-            home.summary.rows.forEach { row -> FuelRow(row, state.today) { onEdit(row.fuel) } }
-        }
+        lead?.let { PriceHero(it, state.today) { onEdit(it.fuel) } }
+        rows.filter { it != lead }.forEach { row -> FuelCard(row, state.today) { onEdit(row.fuel) } }
         home.summary.updatedOn?.let { day ->
             Text(
                 stringResource(
@@ -243,112 +254,115 @@ private fun HomeCity(home: CityPrices, state: PricesUiState, onChange: () -> Uni
     }
 }
 
-/** Large row per fuel: price, change since the last revision, 30-day line (design.md screen 25). */
+/** The main fuel's price on the saffron card, with its change and 30-day line (owner choice 11 Dec 2026). */
 @Composable
-private fun FuelRow(row: FuelPriceRow, today: LocalDate, onClick: () -> Unit) {
-    val name = stringResource(PriceLabels.fuel(row.fuel))
-    val unit = stringResource(PriceLabels.unit(row.fuel))
-    val latest = row.latest
-    val cd = if (latest == null) {
-        stringResource(R.string.prices_row_empty_cd, name)
-    } else {
-        stringResource(R.string.prices_row_cd, name, IndianNumberFormat.rupees(latest.price), unit)
-    }
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = cd }) {
-            Text(name, style = FwTheme.type.label, color = FwTheme.colors.ink, modifier = Modifier.weight(1f))
-            if (latest == null) {
-                Icon(
-                    painterResource(FwIcons.Add),
-                    contentDescription = null,
-                    tint = FwTheme.colors.ink2,
-                    modifier = Modifier.size(20.dp),
-                )
-            } else {
-                Text(
-                    stringResource(R.string.prices_per_unit, IndianNumberFormat.rupees(latest.price), unit),
-                    style = FwTheme.type.h3,
-                    color = FwTheme.colors.ink,
-                )
-            }
-        }
-        if (latest == null) {
-            Text(stringResource(R.string.prices_no_price), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
-            return@Column
-        }
-        Row(
-            Modifier.padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val previous = row.previous
-            val change = row.change
-            Box(Modifier.weight(1f)) {
-                if (previous != null && change != null) {
-                    PriceDelta(change, IndianNumberFormat.date(previous.date))
-                } else if (latest.date != today) {
-                    Text(
-                        IndianNumberFormat.date(latest.date),
-                        style = FwTheme.type.caption,
-                        color = FwTheme.colors.ink2,
-                    )
-                }
-            }
-            if (row.sparkline.isNotEmpty()) {
+private fun PriceHero(row: FuelPriceRow, today: LocalDate, onClick: () -> Unit) {
+    val latest = row.latest ?: return
+    val hero = FwTheme.colors.hero
+    FwHeroCard(
+        title = stringResource(PriceLabels.fuel(row.fuel)),
+        value = IndianNumberFormat.rupees(latest.price),
+        unit = "/" + stringResource(PriceLabels.unit(row.fuel)),
+        tiles = emptyList(),
+        hero = hero,
+        footnote = changeText(row, today),
+        extra = {
+            if (row.sparkline.distinct().size > 1) {
                 FwSparkline(
                     row.sparkline.map { it.paise.toDouble() },
-                    Modifier.width(96.dp).clearAndSetSemantics {},
-                    color = FwTheme.colors.ink2,
+                    Modifier.fillMaxWidth().padding(top = FwTheme.spacing.xs).clearAndSetSemantics {},
+                    color = hero.content,
                 )
             }
-        }
-    }
+        },
+        onClick = onClick,
+    )
 }
 
-/** Up is costlier (negative tone), down is cheaper; the arrow carries the meaning, not the colour. */
+/** One fuel as its own card: price, and the change since the last revision (design.md screen 25). */
 @Composable
-private fun PriceDelta(change: Money, sinceDate: String) {
-    if (change.paise == 0L) {
-        Text(
-            stringResource(R.string.prices_no_change_since, sinceDate),
-            style = FwTheme.type.caption,
-            color = FwTheme.colors.ink2,
-        )
-        return
-    }
-    FwDeltaChip(
-        Delta(
-            label = stringResource(
-                R.string.prices_change_since,
-                IndianNumberFormat.rupees(Money(abs(change.paise))),
-                sinceDate,
+private fun FuelCard(row: FuelPriceRow, today: LocalDate, onClick: () -> Unit) {
+    val unit = stringResource(PriceLabels.unit(row.fuel))
+    val latest = row.latest
+    FwRowCard(
+        listOf(
+            FwRow(
+                fuelBadge(row.fuel),
+                stringResource(PriceLabels.fuel(row.fuel)),
+                if (latest == null) stringResource(R.string.prices_no_price) else changeText(row, today),
+                latest?.let { stringResource(R.string.prices_per_unit, IndianNumberFormat.rupees(it.price), unit) },
+                onClick = onClick,
+                trailing = {
+                    if (latest == null) {
+                        Icon(painterResource(FwIcons.Add), null, tint = FwTheme.colors.ink2)
+                    } else if (row.sparkline.distinct().size > 1) {
+                        FwSparkline(
+                            row.sparkline.map { it.paise.toDouble() },
+                            Modifier.width(FwTheme.spacing.huge).clearAndSetSemantics {},
+                            color = FwTheme.colors.ink2,
+                        )
+                    }
+                },
             ),
-            direction = if (change.paise > 0) Delta.Direction.Up else Delta.Direction.Down,
-            isImprovement = change.paise < 0,
         ),
     )
 }
 
+/** Petrol and diesel get their own colours, so the cards tell apart at a glance. */
+@Composable
+private fun fuelBadge(fuel: PriceFuel): FwBadge {
+    val badges = FwTheme.colors.badges
+    val color = when (fuel) {
+        PriceFuel.Petrol -> badges.fuel
+        PriceFuel.Diesel -> badges.upkeep
+        PriceFuel.Cng -> badges.commute
+        PriceFuel.PremiumPetrol -> badges.personal
+    }
+    return FwBadge(FwIcons.Fuel, color)
+}
+
+private fun PriceFuel.matches(energy: EnergyType?): Boolean = when (this) {
+    PriceFuel.Petrol -> energy == EnergyType.PETROL
+    PriceFuel.Diesel -> energy == EnergyType.DIESEL
+    PriceFuel.Cng -> energy == EnergyType.CNG
+    PriceFuel.PremiumPetrol -> false
+}
+
+/** "↑ ₹0.42 since 1 Oct", no change, or the day of the only price. The arrow carries the meaning, not a colour. */
+@Composable
+private fun changeText(row: FuelPriceRow, today: LocalDate): String? {
+    val latest = row.latest ?: return null
+    val previous = row.previous
+    val change = row.change
+    if (previous == null || change == null) return IndianNumberFormat.date(latest.date).takeIf { latest.date != today }
+    val since = IndianNumberFormat.date(previous.date)
+    if (change.paise == 0L) return stringResource(R.string.prices_no_change_since, since)
+    val arrow = if (change.paise > 0) "↑" else "↓"
+    return arrow + " " +
+        stringResource(R.string.prices_change_since, IndianNumberFormat.rupees(Money(abs(change.paise))), since)
+}
+
 @Composable
 private fun FindPump(energy: EnergyType?, onClick: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FwSecondaryButton(
-            stringResource(
-                when (energy) {
-                    EnergyType.CNG -> R.string.prices_find_cng
-                    EnergyType.ELECTRIC -> R.string.prices_find_charger
-                    else -> R.string.prices_find_pump
-                },
+    FwRowCard(
+        listOf(
+            FwRow(
+                FwBadge(
+                    if (energy == EnergyType.ELECTRIC) FwIcons.Charge else FwIcons.Map,
+                    FwTheme.colors.badges.commute,
+                ),
+                stringResource(
+                    when (energy) {
+                        EnergyType.CNG -> R.string.prices_find_cng
+                        EnergyType.ELECTRIC -> R.string.prices_find_charger
+                        else -> R.string.prices_find_pump
+                    },
+                ),
+                stringResource(R.string.prices_find_note),
+                onClick = onClick,
             ),
-            onClick,
-            Modifier.fillMaxWidth(),
-            leadingIcon = if (energy == EnergyType.ELECTRIC) FwIcons.Charge else FwIcons.Fuel,
-        )
-        Text(stringResource(R.string.prices_find_note), style = FwTheme.type.caption, color = FwTheme.colors.ink2)
-    }
+        ),
+    )
 }
 
 @Composable

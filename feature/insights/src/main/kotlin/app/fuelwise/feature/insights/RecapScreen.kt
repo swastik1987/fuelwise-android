@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -40,11 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwInkButton
 import app.fuelwise.core.designsystem.component.FwLogoMark
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FuelwiseTheme
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.insights.Recap
@@ -131,7 +135,7 @@ internal fun RecapContent(
             Box(
                 Modifier.fillMaxWidth(
                     POSTER_WIDTH,
-                ).align(androidx.compose.ui.Alignment.CenterHorizontally).then(captured),
+                ).align(Alignment.CenterHorizontally).then(captured),
             ) {
                 RecapPoster(state.recap, state.vehicle.name.takeIf { state.showVehicleName }, state.units)
             }
@@ -148,7 +152,7 @@ internal fun RecapContent(
     }
 }
 
-/** Bold typographic 9:16 poster. Always light so a shared image looks the same everywhere. */
+/** Saffron 9:16 poster, like Home's top card. Always light so a shared image looks the same everywhere. */
 @Composable
 internal fun RecapPoster(recap: Recap, vehicleName: String?, units: DisplayUnits = DisplayUnits.INDIA) {
     FuelwiseTheme(darkTheme = false) { PosterBody(recap, vehicleName, units) }
@@ -156,62 +160,79 @@ internal fun RecapPoster(recap: Recap, vehicleName: String?, units: DisplayUnits
 
 @Composable
 private fun PosterBody(recap: Recap, vehicleName: String?, units: DisplayUnits) {
-    val ink = FwTheme.colors.ink
-    val stripe = recap.energyType?.let { VehicleLabels.energyColor(it) } ?: FwTheme.colors.accent
-    Row(
-        Modifier.fillMaxWidth().aspectRatio(POSTER_RATIO).clip(FwTheme.radius.card).background(FwTheme.colors.surface2),
+    val hero = FwTheme.colors.hero
+    val badges = FwTheme.colors.badges
+    Column(
+        Modifier.fillMaxWidth().aspectRatio(POSTER_RATIO).clip(FwTheme.radius.card).background(hero.container)
+            .padding(FwTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
     ) {
-        Box(Modifier.width(10.dp).fillMaxHeight().background(stripe))
-        Column(Modifier.padding(24.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // One line whatever the month: "September" shrinks to fit rather than breaking mid-word.
-            BasicText(
-                recap.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
-                style = FwTheme.type.displayXl.copy(color = ink),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = 56.sp),
-            )
-            Text(
-                listOfNotNull(vehicleName, recap.month.year.toString()).joinToString(" · "),
-                style = FwTheme.type.bodyS,
-                color = FwTheme.colors.ink2,
-            )
-            Spacer(Modifier.weight(1f))
+        // One line whatever the month: "September" shrinks to fit rather than breaking mid-word.
+        BasicText(
+            recap.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
+            style = FwTheme.type.displayXl.copy(color = hero.content),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = 56.sp),
+        )
+        Text(
+            listOfNotNull(vehicleName, recap.month.year.toString()).joinToString(" · "),
+            style = FwTheme.type.bodyS,
+            color = hero.muted,
+        )
+        Spacer(Modifier.weight(1f))
+        PosterFigure(
+            FwBadge(FwIcons.Road, badges.commute),
+            recap.distanceKm?.let { "${IndianNumberFormat.decimal(it, 0)} km" } ?: "—",
+            stringResource(R.string.recap_driven),
+        )
+        PosterFigure(
+            FwBadge(FwIcons.Cash, badges.personal),
+            IndianNumberFormat.rupeesWhole(recap.spend),
+            stringResource(R.string.recap_spent),
+        )
+        recap.costPerKm?.let {
             PosterFigure(
-                recap.distanceKm?.let {
-                    "${IndianNumberFormat.decimal(it, 0)} km"
-                } ?: "—",
-                stringResource(R.string.recap_driven),
+                FwBadge(FwIcons.Fuel, badges.fuel),
+                IndianNumberFormat.rupees(it) + "/km",
+                stringResource(R.string.recap_cost_per_km),
             )
-            PosterFigure(IndianNumberFormat.rupeesWhole(recap.spend), stringResource(R.string.recap_spent))
-            recap.costPerKm?.let {
-                PosterFigure(IndianNumberFormat.rupees(it) + "/km", stringResource(R.string.recap_cost_per_km))
-            }
-            recap.bestTank?.let {
-                PosterFigure(
-                    efficiencyText(it.kmPerUnit, recap.energyType?.canonicalUnit ?: QuantityUnit.LITRE, units),
-                    stringResource(R.string.recap_best_tank),
-                )
-            }
-            recap.costPerKmChange?.let { change ->
-                val pct = (abs(change) * PERCENT).roundToInt()
+        }
+        recap.bestTank?.let {
+            PosterFigure(
+                FwBadge(FwIcons.Speed, badges.insight),
+                efficiencyText(it.kmPerUnit, recap.energyType?.canonicalUnit ?: QuantityUnit.LITRE, units),
+                stringResource(R.string.recap_best_tank),
+            )
+        }
+        recap.costPerKmChange?.let { change ->
+            val pct = (abs(change) * PERCENT).roundToInt()
+            if (pct > 0) {
                 Text(
                     stringResource(if (change <= 0) R.string.recap_cheaper else R.string.recap_dearer, pct),
-                    style = FwTheme.type.body.copy(fontWeight = FontWeight.Medium),
-                    color = ink,
+                    style = FwTheme.type.bodyS.copy(fontWeight = FontWeight.Medium),
+                    color = hero.content,
                 )
             }
-            Spacer(Modifier.weight(1f))
-            FwLogoMark(size = 28.dp)
         }
+        Spacer(Modifier.weight(1f))
+        FwLogoMark(size = 28.dp)
     }
 }
 
 @Composable
-private fun PosterFigure(value: String, label: String) {
-    Column {
-        Text(value, style = FwTheme.type.h1, color = FwTheme.colors.ink)
-        Text(label, style = FwTheme.type.caption, color = FwTheme.colors.ink2)
+private fun PosterFigure(badge: FwBadge, value: String, label: String) {
+    val hero = FwTheme.colors.hero
+    Row(
+        Modifier.fillMaxWidth().background(hero.tile, FwTheme.radius.entryCard).padding(FwTheme.spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
+    ) {
+        FwIconBadge(badge)
+        Column {
+            Text(value, style = FwTheme.type.h3, color = hero.tileInk)
+            Text(label, style = FwTheme.type.caption, color = hero.tileMuted)
+        }
     }
 }
 

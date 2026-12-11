@@ -342,10 +342,12 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - "Monthly recap" entry card.
 
 **15. Chart detail**
+- 11 Dec 2026 look: figures as tinted tiles (average, best, claimed), violet mileage bars, dashed claimed line, then the readings newest first as icon rows ("Each tank" for mileage), six at first with "Show all". This replaces the data-table toggle. Category bars use the category colours.
 - Full-width chart (scrubbable), summary numbers above, data-table toggle below (accessibility + export), "i" formula sheet.
 - Example to design: **Mileage over time** — bars per interval (energy colour), rolling-average line in `ink`, claimed-mileage dashed line labelled "Claimed 19.1".
 
 **16. Monthly recap card** (shareable, 9:16) ★
+- 11 Dec 2026 look: saffron poster with the figures on white tiles with icon badges, like Home's top card.
 - Bold typographic poster: month name huge, "1,294 km", "₹6,240", "₹4.82/km", best tank "18.2 km/L", one-line comparison. Small logo mark bottom.
 - Buttons: Share (WhatsApp/Instagram story), Save image.
 - Variants for petrol, CNG and EV (accent stripe in the energy colour).
@@ -391,23 +393,27 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - **Sections:** Energy setup (tanks), Claimed mileage, Custom parameters (marked "manual"), Emission norm, Purchase details, "Car Bluetooth for automatic trips" (pick paired device), Archive / Delete.
 
 **23. Reminders**
+- 11 Dec 2026 look: Upcoming and Done as filter chips; one card per reminder with an icon badge and a status tag (overdue red, due amber, otherwise grey).
 - Tabs: Upcoming · Done.
 - Pills grouped by vehicle, coloured by urgency.
 - Add reminder sheet: preset grid (Insurance, PUC, Service, Oil, Tyres, Battery, RC, Licence, Warranty, Custom) → by date / by km / both → repeat → notify offsets.
 - PUC preset shows helper text: "Validity depends on your emission norm and vehicle age. Rules may change — check your certificate."
 
 **24. Documents vault ★**
+- 11 Dec 2026 look: icon badge and an expiry tag (expired red, within 30 days amber, valid green), with the number in a grey tile.
 - Stacked credit-card-style document cards, expiry status visible.
 - Lock icon (app-lock state). Add document flow: type → scan/photo/PDF → fields → expiry auto-creates reminder (toggle shown).
 - **Quick view:** full-screen card with large number and expiry, plus a footer note: "For legal checks, show DigiLocker or mParivahan" with buttons to open them.
 
 **25. Fuel prices**
+- 11 Dec 2026 look: the vehicle's own fuel on a saffron card, then one card per other fuel with its own badge colour.
 - City selector at top.
 - Large rows per fuel: price, day change, 30-day sparkline.
 - "Compare cities" (up to 3 pinned). "Find a pump near me" button.
 - Source and update time in caption ("Updated 06:30 IST").
 
 **26. FASTag**
+- 11 Dec 2026 look: the balance on a saffron card per vehicle, account and recent tolls as icon rows.
 - Card per vehicle: issuer, ••••1234, **est. balance** (with "est." tag + "i"), low-balance threshold.
 - Recent tolls and recharges list. Actions: Add toll · Add recharge · "Paste/share an SMS" helper.
 

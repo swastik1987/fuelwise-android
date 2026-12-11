@@ -33,12 +33,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwHeroCard
+import app.fuelwise.core.designsystem.component.FwIconRow
 import app.fuelwise.core.designsystem.component.FwInfoSheet
 import app.fuelwise.core.designsystem.component.FwInkButton
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
+import app.fuelwise.core.designsystem.component.FwSectionHeader
+import app.fuelwise.core.designsystem.component.FwTag
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -93,7 +100,7 @@ internal fun FastagContent(state: FastagUiState, actions: FastagActions) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = FwTheme.spacing.gutter, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xl),
         ) {
             items(state.cards, key = { it.vehicle.id }) { card ->
                 AccountCard(card, onEdit = {
@@ -142,71 +149,45 @@ private fun AccountCard(
     onAddToll: (String) -> Unit,
     onInfo: () -> Unit,
 ) {
-    FwCard(contentPadding = PaddingValues(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(card.vehicle.name, style = FwTheme.type.label, color = FwTheme.colors.ink)
-                card.account?.let { a ->
-                    Text(
-                        listOfNotNull(a.issuer, a.tagLast4?.let { "••••$it" }).joinToString(" · "),
-                        style = FwTheme.type.caption,
-                        color = FwTheme.colors.ink2,
-                    )
-                }
-            }
-            if (card.account != null) {
-                IconButton(onClick = onEdit) {
-                    Icon(painterResource(FwIcons.Edit), stringResource(R.string.fastag_edit), tint = FwTheme.colors.ink)
-                }
-            }
-        }
-        val account = card.account
-        val balance = card.balance
-        if (account == null || balance == null) {
-            Text(
-                stringResource(R.string.fastag_setup_body),
-                style = FwTheme.type.bodyS,
-                color = FwTheme.colors.ink2,
-                modifier = Modifier.padding(vertical = 10.dp),
-            )
-            FwSecondaryButton(stringResource(R.string.fastag_setup), onEdit, Modifier.fillMaxWidth())
-            return@FwCard
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            Text(
-                IndianNumberFormat.rupeesWhole(balance.estimate),
-                style = FwTheme.type.display,
-                color = if (balance.isLow) FwTheme.colors.negative else FwTheme.colors.ink,
-            )
-            Text(
-                stringResource(R.string.fastag_est),
-                style = FwTheme.type.caption,
-                color = FwTheme.colors.ink2,
-                modifier = Modifier.padding(
-                    start = 8.dp,
-                ).background(FwTheme.colors.surface2, FwTheme.radius.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-            IconButton(onClick = onInfo) {
-                Icon(
-                    painterResource(FwIcons.Info),
-                    stringResource(R.string.fastag_info_title),
-                    tint = FwTheme.colors.ink2,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Text(
-            stringResource(
-                if (balance.isLow) R.string.fastag_low else R.string.fastag_threshold,
-                IndianNumberFormat.rupeesWhole(account.lowBalanceThreshold),
-            ),
-            style = FwTheme.type.caption,
-            color = if (balance.isLow) FwTheme.colors.negative else FwTheme.colors.ink2,
+    val account = card.account
+    val balance = card.balance
+    if (account == null || balance == null) {
+        SetupCard(card.vehicle.name, onEdit)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.s)) {
+        val threshold = IndianNumberFormat.rupeesWhole(account.lowBalanceThreshold)
+        FwHeroCard(
+            title = card.vehicle.name,
+            value = IndianNumberFormat.rupeesWhole(balance.estimate),
+            unit = stringResource(R.string.fastag_est),
+            tiles = emptyList(),
+            hero = FwTheme.colors.hero,
+            infoContentDescription = stringResource(R.string.fastag_info_title),
+            onInfo = onInfo,
+            footnote = if (balance.isLow) null else stringResource(R.string.fastag_threshold, threshold),
+            extra = {
+                if (balance.isLow) FwTag(stringResource(R.string.fastag_low, threshold), FwTheme.colors.tints.worse)
+            },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 14.dp)) {
-            FwSecondaryButton(stringResource(R.string.fastag_add_toll), {
-                onAddToll(card.vehicle.id)
-            }, Modifier.weight(1f), leadingIcon = FwIcons.Toll)
+        FwRowCard(
+            listOf(
+                FwRow(
+                    FwBadge(FwIcons.CreditCard, FwTheme.colors.badges.commute),
+                    listOfNotNull(account.issuer, account.tagLast4?.let { "••••$it" }).joinToString(" · ")
+                        .ifEmpty { stringResource(R.string.fastag_account_title) },
+                    stringResource(R.string.fastag_edit),
+                    onClick = onEdit,
+                ),
+            ),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s)) {
+            FwSecondaryButton(
+                stringResource(R.string.fastag_add_toll),
+                { onAddToll(card.vehicle.id) },
+                Modifier.weight(1f),
+                leadingIcon = FwIcons.Toll,
+            )
             FwSecondaryButton(
                 stringResource(R.string.fastag_add_recharge),
                 onRecharge,
@@ -215,34 +196,45 @@ private fun AccountCard(
             )
         }
         if (card.recent.isNotEmpty()) {
-            FwOverline(stringResource(R.string.fastag_recent), Modifier.padding(top = 16.dp, bottom = 4.dp))
-            card.recent.forEach { item ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            item.label
-                                ?: stringResource(
-                                    if (item.isRecharge) R.string.fastag_recharge else R.string.fastag_toll,
-                                ),
-                            style = FwTheme.type.body,
-                            color = FwTheme.colors.ink,
-                        )
-                        Text(
-                            IndianNumberFormat.date(
-                                Instant.ofEpochMilli(item.atUtcMs).atZone(ZoneId.systemDefault()).toLocalDate(),
-                            ),
-                            style = FwTheme.type.caption,
-                            color = FwTheme.colors.ink2,
-                        )
-                    }
-                    Text(
+            FwSectionHeader(stringResource(R.string.fastag_recent))
+            FwRowCard(
+                card.recent.map { item ->
+                    val badges = FwTheme.colors.badges
+                    FwRow(
+                        if (item.isRecharge) {
+                            FwBadge(FwIcons.Cash, badges.personal)
+                        } else {
+                            FwBadge(FwIcons.Toll, badges.other)
+                        },
+                        item.label
+                            ?: stringResource(if (item.isRecharge) R.string.fastag_recharge else R.string.fastag_toll),
+                        IndianNumberFormat.date(
+                            Instant.ofEpochMilli(item.atUtcMs).atZone(ZoneId.systemDefault()).toLocalDate(),
+                        ),
                         (if (item.isRecharge) "+" else "−") + IndianNumberFormat.rupeesWhole(item.amount),
-                        style = FwTheme.type.label,
-                        color = if (item.isRecharge) FwTheme.colors.positive else FwTheme.colors.ink,
                     )
-                }
-            }
+                },
+            )
         }
+    }
+}
+
+/** A vehicle whose FASTag is not set up yet. */
+@Composable
+private fun SetupCard(vehicleName: String, onSetUp: () -> Unit) {
+    FwCard(contentPadding = PaddingValues(FwTheme.spacing.s)) {
+        FwIconRow(
+            FwRow(
+                FwBadge(FwIcons.Toll, FwTheme.colors.badges.other),
+                vehicleName,
+                stringResource(R.string.fastag_setup_body),
+            ),
+        )
+        FwSecondaryButton(
+            stringResource(R.string.fastag_setup),
+            onSetUp,
+            Modifier.fillMaxWidth().padding(top = FwTheme.spacing.xs),
+        )
     }
 }
 

@@ -83,7 +83,6 @@
     <string name="detail_energy">Energy setup</string>
     <string name="detail_primary">primary</string>
     <string name="detail_not_set">Not set</string>
-    <string name="detail_efficiency">Efficiency</string>
     <string name="detail_registration">Registration</string>
     <string name="detail_archive">Archive vehicle</string>
     <string name="detail_unarchive">Restore from archive</string>
@@ -121,4 +120,16 @@
     <string name="editor_car_bluetooth_change">Link another car</string>
     <string name="editor_car_bluetooth_unlink">Unlink</string>
     <string name="editor_car_bluetooth_hint">When this car\'s Bluetooth connects, a trip starts for this vehicle.</string>
+
+    <!-- Garage tiles and vehicle detail tiles (owner choice 11 Dec 2026). -->
+    <string name="garage_reminders_none">Nothing due</string>
+    <string name="garage_documents_hint">Insurance, PUC, RC</string>
+    <string name="garage_fastag_hint">Balance and tolls</string>
+    <string name="garage_prices_hint">Your city, today</string>
+    <string name="garage_import_hint">Excel or CSV</string>
+    <string name="garage_export_hint">CSV and reports</string>
+    <string name="garage_settings_hint">Units, theme, privacy</string>
+    <string name="detail_tile_mileage">Mileage</string>
+    <string name="detail_tile_range">Full tank</string>
+    <string name="detail_tile_km">km</string>
 </resources>

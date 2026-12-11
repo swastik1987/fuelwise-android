@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -42,30 +40,42 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
+import app.fuelwise.core.designsystem.component.FwEntryTile
+import app.fuelwise.core.designsystem.component.FwHeroCard
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwInkButton
-import app.fuelwise.core.designsystem.component.FwMetricTile
 import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
+import app.fuelwise.core.designsystem.component.FwRouteLine
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
 import app.fuelwise.core.designsystem.component.FwStepper
 import app.fuelwise.core.designsystem.component.FwTextField
+import app.fuelwise.core.designsystem.component.FwTileRow
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
+import app.fuelwise.core.designsystem.theme.heroOf
+import app.fuelwise.core.domain.trip.RouteSketch
 import app.fuelwise.core.domain.trip.TripCostBasis
 import app.fuelwise.core.domain.trip.TripSplit
 import app.fuelwise.core.domain.trip.averageKmh
+import app.fuelwise.core.domain.trip.costPerKm
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.Money
 import app.fuelwise.core.model.Trip
+import app.fuelwise.core.ui.entry.EntryLabels
+import app.fuelwise.core.ui.entry.categoryBadge
 import app.fuelwise.core.ui.entry.categoryName
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.format.efficiencyText
@@ -198,32 +208,17 @@ internal fun TripDetailContent(state: TripDetailUiState, links: TripsLinks, acti
                 .padding(bottom = FwTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.m),
         ) {
-            Column {
-                Text(title, style = FwTheme.type.h2, color = FwTheme.colors.ink)
-                Text(
-                    listOfNotNull(dateLine(trip), purposeName(trip), state.vehicle?.name).joinToString(" · "),
-                    style = FwTheme.type.bodyS,
-                    color = FwTheme.colors.ink2,
-                )
-            }
+            TripHero(state, trip, title)
+            TripTiles(trip, state.split?.total)
             if (state.route.size > 1) {
-                // design.md screen 19: the recorded route. Manual trips have none, so no empty map.
+                // design.md screen 19: the recorded route on a map. Manual trips have none, so no empty map.
                 FwRouteMap(
                     state.route,
                     stringResource(R.string.trips_map_route, title),
                     Modifier.fillMaxWidth().height(ROUTE_MAP_HEIGHT.dp).clip(FwTheme.radius.card),
                 )
             }
-            Stats(trip, state.split?.total)
-            if (trip.recordedSeconds != null) GpsStats(trip)
-            if (state.needsOdometer) {
-                FwSecondaryButton(
-                    stringResource(R.string.trips_add_odometer),
-                    actions.onAddOdometer,
-                    Modifier.fillMaxWidth(),
-                    leadingIcon = FwIcons.Speed,
-                )
-            }
+            OdometerRow(state, trip, actions)
             CostsCard(state, trip, links)
             state.split?.let { SplitCard(it, title, trip, actions) }
             trip.notes?.let {
@@ -249,104 +244,118 @@ internal fun TripDetailContent(state: TripDetailUiState, links: TripsLinks, acti
     }
 }
 
+/** The trip in teal: when, how far, from where to where, and the route's shape. */
 @Composable
-private fun Stats(trip: Trip, total: Money?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FwMetricTile(
-            overline = stringResource(R.string.trips_stat_distance),
-            value = formatKm(trip.distanceKm),
-            unit = stringResource(R.string.trips_km_unit),
-            caption = odometerLine(trip),
-            modifier = Modifier.weight(1f),
+private fun TripHero(state: TripDetailUiState, trip: Trip, title: String) {
+    val hero = FwTheme.colors.heroOf(FwTheme.colors.badges.commute)
+    val sketch = remember(state.route) { RouteSketch.of(state.route) }
+    FwHeroCard(
+        title = listOfNotNull(dateLine(trip), state.vehicle?.name).joinToString(" · "),
+        value = formatKm(trip.distanceKm),
+        unit = stringResource(R.string.trips_km_unit),
+        tiles = emptyList(),
+        hero = hero,
+        trailing = purposeName(trip),
+        extra = {
+            Text(title, style = FwTheme.type.label, color = hero.muted)
+            sketch?.let {
+                FwRouteLine(it.xs, it.ys, hero.content, Modifier.padding(top = FwTheme.spacing.xs))
+            }
+        },
+    )
+}
+
+/** Time and speeds, then idle time and cost (PRD F-07.2); a manual trip has only its time and cost. */
+@Composable
+private fun TripTiles(trip: Trip, total: Money?) {
+    val tints = FwTheme.colors.tints
+    val time = FwEntryTile(
+        tripDuration(trip) ?: "—",
+        caption = stringResource(R.string.trips_stat_duration),
+        captionIcon = FwIcons.Schedule,
+        tint = tints.mileage,
+    )
+    val cost = FwEntryTile(
+        total?.let(IndianNumberFormat::rupeesWhole) ?: "—",
+        caption = costPerKm(total, trip.distanceKm)?.let {
+            stringResource(R.string.trips_card_per_km, IndianNumberFormat.decimal(it.paise / PAISE, 1))
+        } ?: stringResource(R.string.trips_card_no_estimate),
+        captionIcon = FwIcons.Cash,
+        tint = tints.money,
+    )
+    if (trip.recordedSeconds == null) {
+        FwTileRow(listOf(time, cost))
+        return
+    }
+    val speeds = listOf(
+        trip.averageKmh() to R.string.trips_stat_avg_speed,
+        trip.maxSpeedKmh to R.string.trips_stat_max_speed,
+    ).map { (value, label) ->
+        FwEntryTile(
+            value?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
+            stringResource(R.string.trips_kmh),
+            stringResource(label),
+            FwIcons.Speed,
+            tints.mileage,
         )
-        tripDuration(trip)?.let {
-            FwMetricTile(
-                overline = stringResource(R.string.trips_stat_duration),
-                value = it,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        FwMetricTile(
-            overline = stringResource(R.string.trips_stat_cost),
-            value = total?.let(IndianNumberFormat::rupeesWhole) ?: "—",
-            caption = stringResource(R.string.trips_est),
-            modifier = Modifier.weight(1f),
-        )
+    }
+    val idle = FwEntryTile(
+        durationText((trip.idleSeconds ?: 0) / SECONDS_PER_MINUTE),
+        caption = stringResource(R.string.trips_stat_idle),
+        captionIcon = FwIcons.Stop,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.entryGap)) {
+        FwTileRow(listOf(time) + speeds)
+        FwTileRow(listOf(idle, cost))
     }
 }
 
-/** Recorded GPS trips (PRD F-07.2): average and top speed, and time standing still. */
+/** The odometer readings, or the prompt to add one after a recorded trip (PRD F-07.6). */
 @Composable
-private fun GpsStats(trip: Trip) {
-    val average = trip.averageKmh()
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FwMetricTile(
-            overline = stringResource(R.string.trips_stat_avg_speed),
-            value = average?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
-            unit = stringResource(R.string.trips_kmh),
-            modifier = Modifier.weight(1f),
-        )
-        FwMetricTile(
-            overline = stringResource(R.string.trips_stat_max_speed),
-            value = trip.maxSpeedKmh?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
-            unit = stringResource(R.string.trips_kmh),
-            modifier = Modifier.weight(1f),
-        )
-        FwMetricTile(
-            overline = stringResource(R.string.trips_stat_idle),
-            value = durationText((trip.idleSeconds ?: 0) / SECONDS_PER_MINUTE),
-            modifier = Modifier.weight(1f),
-        )
-    }
+private fun OdometerRow(state: TripDetailUiState, trip: Trip, actions: TripDetailActions) {
+    val badge = FwBadge(FwIcons.Speed, FwTheme.colors.badges.commute)
+    FwRowCard(
+        listOfNotNull(
+            odometerLine(trip)?.let { FwRow(badge, it, stringResource(R.string.trips_odometer)) },
+            FwRow(badge, stringResource(R.string.trips_add_odometer), onClick = actions.onAddOdometer)
+                .takeIf { state.needsOdometer },
+        ),
+    )
 }
 
 @Composable
 private fun CostsCard(state: TripDetailUiState, trip: Trip, links: TripsLinks) {
-    FwCard(contentPadding = PaddingValues(18.dp)) {
-        FwOverline(stringResource(R.string.trips_costs), Modifier.padding(bottom = 4.dp))
-        trip.estimatedFuelCost?.let { fuel ->
-            CostLine(fuelLabel(state.fuelBasis, state.units), IndianNumberFormat.rupeesWhole(fuel), onClick = null)
-        } ?: Text(
-            stringResource(R.string.trips_estimate_none),
-            style = FwTheme.type.bodyS,
-            color = FwTheme.colors.ink2,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-        state.linked.forEach { cost ->
-            val name = cost.category?.let { categoryName(it) }.orEmpty()
-            CostLine(
-                listOfNotNull(name, cost.expense.tollPlaza).joinToString(" · "),
+    FwSectionHeader(stringResource(R.string.trips_costs))
+    val fuel = trip.estimatedFuelCost
+    val fuelRow = FwRow(
+        FwBadge(FwIcons.Fuel, FwTheme.colors.badges.fuel),
+        if (fuel == null) stringResource(R.string.trips_estimate_none) else fuelLabel(state.fuelBasis, state.units),
+        value = fuel?.let(IndianNumberFormat::rupeesWhole),
+    )
+    FwRowCard(
+        listOf(fuelRow) + state.linked.map { cost ->
+            FwRow(
+                FwBadge(EntryLabels.categoryIcon(cost.category), categoryBadge(cost.category)),
+                cost.category?.let { categoryName(it) }.orEmpty(),
+                cost.expense.tollPlaza,
                 IndianNumberFormat.rupeesWhole(cost.expense.amount),
                 onClick = { links.onOpenCost(cost.expense.id) },
             )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
-            FwSecondaryButton(
-                stringResource(R.string.trips_add_toll),
-                { links.onAddCost(trip.vehicleId, trip.id, true) },
-                Modifier.weight(1f),
-                leadingIcon = FwIcons.Toll,
-            )
-            FwSecondaryButton(
-                stringResource(R.string.trips_add_cost),
-                { links.onAddCost(trip.vehicleId, trip.id, false) },
-                Modifier.weight(1f),
-                leadingIcon = FwIcons.Add,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CostLine(label: String, amount: String, onClick: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = FwTheme.type.body, color = FwTheme.colors.ink, modifier = Modifier.weight(1f))
-        Text(amount, style = FwTheme.type.label, color = FwTheme.colors.ink)
+        },
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s)) {
+        FwSecondaryButton(
+            stringResource(R.string.trips_add_toll),
+            { links.onAddCost(trip.vehicleId, trip.id, true) },
+            Modifier.weight(1f),
+            leadingIcon = FwIcons.Toll,
+        )
+        FwSecondaryButton(
+            stringResource(R.string.trips_add_cost),
+            { links.onAddCost(trip.vehicleId, trip.id, false) },
+            Modifier.weight(1f),
+            leadingIcon = FwIcons.Add,
+        )
     }
 }
 
@@ -354,7 +363,13 @@ private fun CostLine(label: String, amount: String, onClick: (() -> Unit)?) {
 private fun SplitCard(split: TripSplit, title: String, trip: Trip, actions: TripDetailActions) {
     FwCard(contentPadding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FwOverline(stringResource(R.string.trips_split), Modifier.weight(1f))
+            FwIconBadge(FwBadge(FwIcons.Person, FwTheme.colors.badges.personal))
+            Text(
+                stringResource(R.string.trips_split),
+                style = FwTheme.type.label,
+                color = FwTheme.colors.ink,
+                modifier = Modifier.weight(1f).padding(start = FwTheme.spacing.s),
+            )
             FwStepper(
                 value = split.people,
                 onValueChange = actions.onPeople,
@@ -546,6 +561,7 @@ private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 private const val MAX_PEOPLE = 20
 private const val ROUTE_MAP_HEIGHT = 220
 private const val SECONDS_PER_MINUTE = 60L
+private const val PAISE = 100.0
 private const val MAX_VPA = 80
 private const val MAX_NAME = 40
 private const val MAX_ODOMETER = 9

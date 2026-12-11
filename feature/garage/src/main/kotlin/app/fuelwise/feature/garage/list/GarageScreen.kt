@@ -2,13 +2,13 @@ package app.fuelwise.feature.garage.list
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,13 +43,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
+import app.fuelwise.core.designsystem.theme.FwTint
+import app.fuelwise.core.model.EnergyType
 import app.fuelwise.core.model.Vehicle
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.vehicle.VehicleAvatar
@@ -107,11 +111,11 @@ internal fun GarageContent(
             onBack = links.onBack,
             backContentDescription = stringResource(R.string.garage_back),
             actions = {
-                // Settings lives behind the gear (design.md: Garage → gear).
-                IconButton(onClick = links.onSettings) {
+                // Settings is one of the tiles below (owner choice 11 Dec 2026).
+                IconButton(onClick = onAddVehicle) {
                     Icon(
-                        painterResource(FwIcons.Settings),
-                        contentDescription = stringResource(R.string.garage_settings),
+                        painterResource(FwIcons.Add),
+                        contentDescription = stringResource(R.string.garage_empty_action),
                         tint = FwTheme.colors.ink,
                     )
                 }
@@ -131,19 +135,14 @@ internal fun GarageContent(
                     )
                 }
             } else {
-                GarageList(state, onOpenVehicle, onAddVehicle, links)
+                GarageList(state, onOpenVehicle, links)
             }
         }
     }
 }
 
 @Composable
-private fun GarageList(
-    state: GarageUiState.Ready,
-    onOpenVehicle: (String) -> Unit,
-    onAddVehicle: () -> Unit,
-    links: GarageLinks,
-) {
+private fun GarageList(state: GarageUiState.Ready, onOpenVehicle: (String) -> Unit, links: GarageLinks) {
     LazyColumn(contentPadding = PaddingValues(bottom = FwTheme.spacing.xxl)) {
         item {
             LazyRow(
@@ -160,13 +159,7 @@ private fun GarageList(
                 }
             }
         }
-        item {
-            AddVehicleButton(
-                onAddVehicle,
-                Modifier.padding(horizontal = FwTheme.spacing.gutter, vertical = FwTheme.spacing.s),
-            )
-        }
-        item { UtilityRows(state, links) }
+        item { LinkGrid(state, links) }
         if (state.archived.isNotEmpty()) {
             item {
                 FwSectionHeader(
@@ -189,16 +182,17 @@ private fun GarageList(
 private fun VehicleCard(vehicle: Vehicle, odometerKm: Double, photo: ImageBitmap?, onClick: () -> Unit) {
     val colors = FwTheme.colors
     FwCard(modifier = Modifier.width(236.dp), onClick = onClick, contentPadding = PaddingValues(0.dp)) {
-        // The vehicle's photo, or its type glyph on surface-2.
-        Box(Modifier.fillMaxWidth().height(112.dp).background(colors.surface2), contentAlignment = Alignment.Center) {
+        // The vehicle's photo, or its type glyph in its fuel's colours.
+        val tint = vehicleTint(vehicle)
+        Box(Modifier.fillMaxWidth().height(112.dp).background(tint.container), contentAlignment = Alignment.Center) {
             if (photo != null) {
                 Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
                 Icon(
                     painterResource(VehicleLabels.typeIcon(vehicle.type)),
                     null,
-                    tint = colors.ink3,
-                    modifier = Modifier.size(40.dp),
+                    tint = tint.content,
+                    modifier = Modifier.size(FwTheme.size.iconTile),
                 )
             }
         }
@@ -229,6 +223,17 @@ private fun VehicleCard(vehicle: Vehicle, odometerKm: Double, photo: ImageBitmap
     }
 }
 
+/** Amber for petrol and diesel, blue for gas, violet for electric. */
+@Composable
+private fun vehicleTint(vehicle: Vehicle): FwTint {
+    val tints = FwTheme.colors.tints
+    return when (vehicle.primaryTank?.energyType) {
+        EnergyType.ELECTRIC -> tints.mileage
+        EnergyType.CNG, EnergyType.LPG -> tints.distance
+        else -> tints.fuel
+    }
+}
+
 @Composable
 private fun FuelTag(label: String, dot: androidx.compose.ui.graphics.Color) {
     Row(
@@ -238,28 +243,6 @@ private fun FuelTag(label: String, dot: androidx.compose.ui.graphics.Color) {
     ) {
         Box(Modifier.size(6.dp).background(dot, CircleShape))
         Text(label, style = FwTheme.type.caption, color = FwTheme.colors.ink)
-    }
-}
-
-@Composable
-private fun AddVehicleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(
-            min = 56.dp,
-        ).border(1.5.dp, FwTheme.colors.ink3, FwTheme.radius.button),
-        shape = FwTheme.radius.button,
-        color = FwTheme.colors.bg,
-    ) {
-        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(FwIcons.Add), contentDescription = null, tint = FwTheme.colors.ink)
-            Text(
-                stringResource(R.string.garage_empty_action),
-                style = FwTheme.type.label,
-                color = FwTheme.colors.ink,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
     }
 }
 
@@ -295,77 +278,3 @@ data class GarageLinks(
     val onExport: () -> Unit = {},
     val onSettings: () -> Unit = {},
 )
-
-/**
- * Reminders (count due) · Documents (count expiring) · FASTag (est. balance) · Fuel prices (design.md screen 21;
- * Trips moved to the bottom nav).
- */
-@Composable
-private fun UtilityRows(state: GarageUiState.Ready, links: GarageLinks) {
-    Column(Modifier.padding(top = FwTheme.spacing.l)) {
-        UtilityRow(
-            FwIcons.Schedule,
-            stringResource(R.string.garage_reminders),
-            if (state.remindersDue >
-                0
-            ) {
-                pluralStringResource(R.plurals.garage_reminders_due, state.remindersDue, state.remindersDue)
-            } else {
-                null
-            },
-            links.onReminders,
-        )
-        UtilityRow(
-            FwIcons.Document,
-            stringResource(R.string.garage_documents),
-            if (state.documentsExpiring > 0) {
-                pluralStringResource(
-                    R.plurals.garage_documents_expiring,
-                    state.documentsExpiring,
-                    state.documentsExpiring,
-                )
-            } else {
-                null
-            },
-            links.onDocuments,
-        )
-        UtilityRow(
-            FwIcons.Toll,
-            stringResource(R.string.garage_fastag),
-            state.fastagEstimate?.let {
-                stringResource(R.string.garage_fastag_est, IndianNumberFormat.rupeesWhole(it))
-            },
-            links.onFastag,
-        )
-        UtilityRow(FwIcons.Fuel, stringResource(R.string.garage_prices), null, links.onPrices)
-        UtilityRow(
-            FwIcons.CloudDone,
-            stringResource(R.string.garage_backup),
-            when (state.backup) {
-                BackupHealth.Ok -> stringResource(R.string.garage_backup_ok)
-                BackupHealth.Error -> stringResource(R.string.garage_backup_error)
-                BackupHealth.Off -> stringResource(R.string.garage_backup_off)
-            },
-            links.onBackup,
-        )
-        UtilityRow(FwIcons.UploadFile, stringResource(R.string.garage_import), null, links.onImport)
-        UtilityRow(FwIcons.Download, stringResource(R.string.garage_export), null, links.onExport)
-        UtilityRow(FwIcons.Settings, stringResource(R.string.garage_settings), null, links.onSettings)
-    }
-}
-
-@Composable
-private fun UtilityRow(icon: Int, title: String, trailing: String?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(
-            min = 56.dp,
-        ).clickable(onClick = onClick).padding(horizontal = FwTheme.spacing.gutter),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(painterResource(icon), null, tint = FwTheme.colors.ink, modifier = Modifier.size(22.dp))
-        Text(title, style = FwTheme.type.body, color = FwTheme.colors.ink, modifier = Modifier.weight(1f))
-        trailing?.let { Text(it, style = FwTheme.type.bodyS, color = FwTheme.colors.ink2) }
-        Icon(painterResource(FwIcons.ChevronRight), null, tint = FwTheme.colors.ink3)
-    }
-}

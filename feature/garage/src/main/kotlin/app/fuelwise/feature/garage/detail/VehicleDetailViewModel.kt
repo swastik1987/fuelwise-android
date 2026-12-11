@@ -8,6 +8,8 @@ import androidx.navigation.toRoute
 import app.fuelwise.core.data.repository.EntryRepository
 import app.fuelwise.core.data.repository.TripRepository
 import app.fuelwise.core.data.repository.VehicleRepository
+import app.fuelwise.core.domain.engine.ComputeConsumption
+import app.fuelwise.core.domain.entry.averageKmPerUnit
 import app.fuelwise.core.domain.entry.latestOdometerKm
 import app.fuelwise.core.model.Vehicle
 import app.fuelwise.feature.garage.VehicleDetailRoute
@@ -34,6 +36,8 @@ sealed interface VehicleDetailUiState {
         val vehicle: Vehicle,
         val odometerKm: Double = vehicle.startOdometerKm,
         val photo: ImageBitmap? = null,
+        /** The user's own figure, else the primary tank's measured average. */
+        val kmPerUnit: Double? = vehicle.custom.kmPerUnit,
     ) : VehicleDetailUiState
 }
 
@@ -43,6 +47,7 @@ class VehicleDetailViewModel @Inject constructor(
     private val vehicles: VehicleRepository,
     entries: EntryRepository,
     trips: TripRepository,
+    consumption: ComputeConsumption,
     photos: VehiclePhotoLoader,
 ) : ViewModel() {
     private val vehicleId = savedStateHandle.toRoute<VehicleDetailRoute>().vehicleId
@@ -57,7 +62,12 @@ class VehicleDetailViewModel @Inject constructor(
         if (v == null) {
             VehicleDetailUiState.Gone
         } else {
-            VehicleDetailUiState.Ready(v, latestOdometerKm(v, refuels, expenses, tripList), byVehicle[v.id])
+            VehicleDetailUiState.Ready(
+                v,
+                latestOdometerKm(v, refuels, expenses, tripList),
+                byVehicle[v.id],
+                v.custom.kmPerUnit ?: averageKmPerUnit(v, refuels, consumption),
+            )
         }
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), VehicleDetailUiState.Loading)

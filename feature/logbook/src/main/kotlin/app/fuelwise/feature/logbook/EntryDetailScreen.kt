@@ -4,17 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -25,28 +19,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.fuelwise.core.designsystem.component.FwCard
+import app.fuelwise.core.designsystem.component.FwBadge
+import app.fuelwise.core.designsystem.component.FwEntryTile
+import app.fuelwise.core.designsystem.component.FwHeroCard
 import app.fuelwise.core.designsystem.component.FwInfoSheet
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPhoto
 import app.fuelwise.core.designsystem.component.FwPhotoStrip
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
+import app.fuelwise.core.designsystem.theme.heroOf
 import app.fuelwise.core.domain.engine.IntervalResult
 import app.fuelwise.core.model.EntrySource
+import app.fuelwise.core.model.PaymentMethod
 import app.fuelwise.core.model.QuantityUnit
 import app.fuelwise.core.ui.entry.EntryLabels
+import app.fuelwise.core.ui.entry.categoryBadge
 import app.fuelwise.core.ui.entry.categoryName
 import app.fuelwise.core.ui.format.IndianNumberFormat
-import app.fuelwise.core.ui.format.efficiencyText
+import app.fuelwise.core.ui.format.efficiencyUnit
+import app.fuelwise.core.ui.format.efficiencyValue
 import app.fuelwise.core.ui.price.fairPriceText
 import app.fuelwise.core.ui.vehicle.VehicleLabels
 import java.time.Instant
@@ -143,7 +144,7 @@ internal fun EntryDetailContent(
             Modifier.verticalScroll(
                 rememberScrollState(),
             ).padding(horizontal = FwTheme.spacing.gutter, vertical = FwTheme.spacing.s),
-            verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.m),
         ) {
             when (state) {
                 is EntryDetailUiState.FillUp -> FillUpFacts(state, station.onEdit) { showFormula = true }
@@ -213,127 +214,144 @@ internal fun EntryDetailContent(
 private fun FillUpFacts(state: EntryDetailUiState.FillUp, onEditStation: () -> Unit, onFormula: () -> Unit) {
     val r = state.refuel
     val tank = state.vehicle?.tanks?.firstOrNull { it.id == r.tankId }
+    val quantity = tank?.energyType?.canonicalUnit ?: QuantityUnit.LITRE
     val unit = tank?.let { stringResource(VehicleLabels.unit(it.energyType.canonicalUnit)) }.orEmpty()
-    Hero(
-        IndianNumberFormat.rupees(r.paid),
-        listOfNotNull(state.vehicle?.name, dateTime(r.dateTimeUtcMs, r.zoneId)).joinToString(" · "),
-    )
-    FwCard(contentPadding = PaddingValues(horizontal = 16.dp)) {
-        Fact(stringResource(R.string.detail_quantity), "${IndianNumberFormat.decimal(r.quantity, 2)} $unit")
-        Fact(stringResource(R.string.detail_price, unit), IndianNumberFormat.rupees(r.unitPrice))
-        state.fairPrice?.let { fair ->
-            Text(
-                fairPriceText(fair),
-                style = FwTheme.type.caption,
-                color = FwTheme.colors.ink2,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-        if (r.discount.paise >
-            0
-        ) {
-            Fact(stringResource(R.string.detail_discount), "−" + IndianNumberFormat.rupees(r.discount))
-        }
-        Fact(stringResource(R.string.detail_odometer), "${IndianNumberFormat.decimal(r.odometerKm, 0)} km")
-        state.distanceSincePrevious?.let {
-            Fact(stringResource(R.string.detail_since_last), "${IndianNumberFormat.decimal(it, 0)} km")
-        }
-        Fact(
-            stringResource(R.string.detail_fill_type),
-            stringResource(
-                if (r.socEndPct !=
-                    null
-                ) {
-                    R.string.detail_soc
-                } else if (r.isFull) {
-                    R.string.detail_full
-                } else {
-                    R.string.detail_partial
-                },
-                r.socStartPct?.toInt() ?: 0,
-                r.socEndPct?.toInt() ?: 0,
+    val tints = FwTheme.colors.tints
+    val km = (state.result as? IntervalResult.Measured)?.interval?.kmPerUnit
+    FwHeroCard(
+        title = listOfNotNull(state.vehicle?.name, dateTime(r.dateTimeUtcMs, r.zoneId)).joinToString(" · "),
+        value = IndianNumberFormat.rupees(r.paid),
+        unit = null,
+        tiles = listOf(
+            FwEntryTile(
+                efficiencyValue(km, quantity, state.units),
+                efficiencyUnit(quantity, state.units).takeIf { km != null },
+                stringResource(R.string.detail_this_interval),
+                FwIcons.Speed,
+                tints.mileage,
             ),
-        )
-        r.paymentMethod?.let { Fact(stringResource(R.string.detail_payment), stringResource(EntryLabels.payment(it))) }
-        r.grade?.let { Fact(stringResource(R.string.detail_grade), stringResource(EntryLabels.grade(it))) }
-    }
+            FwEntryTile(
+                IndianNumberFormat.decimal(r.quantity, 2),
+                unit,
+                "${IndianNumberFormat.rupees(r.unitPrice)} / $unit",
+                if (quantity == QuantityUnit.KILOWATT_HOUR) FwIcons.Bolt else FwIcons.Drop,
+                tints.fuel,
+            ),
+            FwEntryTile(
+                state.distanceSincePrevious?.let { IndianNumberFormat.decimal(it, 0) } ?: "—",
+                stringResource(R.string.detail_km_unit),
+                stringResource(R.string.detail_since_last),
+                FwIcons.Road,
+                tints.distance,
+            ),
+        ),
+        hero = FwTheme.colors.hero,
+        infoContentDescription = stringResource(R.string.detail_formula_title),
+        onInfo = onFormula,
+    )
+    FwRowCard(fillRows(state))
     StationCard(r, onEditStation)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.detail_this_interval))
-        FwCard(contentPadding = PaddingValues(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    when (val result = state.result) {
-                        is IntervalResult.Measured -> efficiencyText(
-                            result.interval.kmPerUnit,
-                            tank?.energyType?.canonicalUnit ?: QuantityUnit.LITRE,
-                            state.units,
-                        )
-
-                        IntervalResult.Baseline -> stringResource(R.string.detail_interval_baseline)
-
-                        IntervalResult.Partial -> stringResource(R.string.detail_interval_partial)
-
-                        is IntervalResult.Invalid -> stringResource(R.string.detail_interval_invalid)
-
-                        null -> stringResource(R.string.detail_interval_partial)
-                    },
-                    style = FwTheme.type.h2,
-                    color = FwTheme.colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onFormula) {
-                    Icon(
-                        painterResource(FwIcons.Info),
-                        stringResource(R.string.detail_formula_title),
-                        tint = FwTheme.colors.ink2,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-    }
     r.notes?.let { Notes(it) }
+}
+
+@Composable
+private fun fillRows(state: EntryDetailUiState.FillUp): List<FwRow> {
+    val r = state.refuel
+    val badges = FwTheme.colors.badges
+    val fill = when {
+        r.socEndPct != null -> stringResource(
+            R.string.detail_soc,
+            r.socStartPct?.toInt() ?: 0,
+            r.socEndPct?.toInt() ?: 0,
+        )
+
+        r.isFull -> stringResource(R.string.detail_full)
+
+        else -> stringResource(R.string.detail_partial)
+    }
+    val notMeasured = when (state.result) {
+        is IntervalResult.Measured -> null
+        IntervalResult.Baseline -> R.string.detail_interval_baseline
+        is IntervalResult.Invalid -> R.string.detail_interval_invalid
+        IntervalResult.Partial, null -> R.string.detail_interval_partial
+    }
+    return listOfNotNull(
+        FwRow(FwBadge(FwIcons.Fuel, badges.fuel), fill, notMeasured?.let { stringResource(it) }),
+        odometerRow(r.odometerKm),
+        state.fairPrice?.let { FwRow(FwBadge(FwIcons.Verified, badges.insight), fairPriceText(it)) },
+        r.discount.takeIf { it.paise > 0 }?.let {
+            FwRow(
+                FwBadge(FwIcons.Sell, badges.paperwork),
+                "−" + IndianNumberFormat.rupees(it),
+                stringResource(R.string.detail_discount),
+            )
+        },
+        paymentRow(r.paymentMethod),
+        r.grade?.let {
+            FwRow(
+                FwBadge(FwIcons.Drop, badges.fuel),
+                stringResource(EntryLabels.grade(it)),
+                stringResource(R.string.detail_grade),
+            )
+        },
+    )
+}
+
+@Composable
+private fun odometerRow(km: Double) = FwRow(
+    FwBadge(FwIcons.Speed, FwTheme.colors.badges.commute),
+    "${IndianNumberFormat.decimal(km, 0)} ${stringResource(R.string.detail_km_unit)}",
+    stringResource(R.string.detail_odometer),
+)
+
+@Composable
+private fun paymentRow(method: PaymentMethod?): FwRow? = method?.let {
+    FwRow(
+        FwBadge(FwIcons.CreditCard, FwTheme.colors.badges.personal),
+        stringResource(EntryLabels.payment(it)),
+        stringResource(R.string.detail_payment),
+    )
 }
 
 @Composable
 private fun CostFacts(state: EntryDetailUiState.Cost) {
     val e = state.expense
-    Hero(
-        IndianNumberFormat.rupees(e.amount),
-        listOfNotNull(state.vehicle?.name, dateTime(e.dateTimeUtcMs, e.zoneId)).joinToString(" · "),
+    val color = categoryBadge(state.category)
+    FwHeroCard(
+        title = listOfNotNull(state.vehicle?.name, dateTime(e.dateTimeUtcMs, e.zoneId)).joinToString(" · "),
+        value = IndianNumberFormat.rupees(e.amount),
+        unit = null,
+        tiles = emptyList(),
+        hero = FwTheme.colors.heroOf(color),
     )
-    FwCard(contentPadding = PaddingValues(horizontal = 16.dp)) {
-        state.category?.let { Fact(stringResource(R.string.detail_category), categoryName(it)) }
-        e.tollPlaza?.let { Fact(stringResource(R.string.detail_plaza), it) }
-        e.odometerKm?.let { Fact(stringResource(R.string.detail_odometer), "${IndianNumberFormat.decimal(it, 0)} km") }
-        e.paymentMethod?.let { Fact(stringResource(R.string.detail_payment), stringResource(EntryLabels.payment(it))) }
-    }
+    FwRowCard(
+        listOfNotNull(
+            state.category?.let {
+                FwRow(
+                    FwBadge(EntryLabels.categoryIcon(it), color),
+                    categoryName(it),
+                    stringResource(R.string.detail_category),
+                )
+            },
+            e.tollPlaza?.let {
+                FwRow(
+                    FwBadge(FwIcons.Toll, FwTheme.colors.badges.other),
+                    it,
+                    stringResource(R.string.detail_plaza),
+                )
+            },
+            e.odometerKm?.let { odometerRow(it) },
+            paymentRow(e.paymentMethod),
+        ),
+    )
     e.notes?.let { Notes(it) }
-}
-
-@Composable
-private fun Hero(amount: String, caption: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(amount, style = FwTheme.type.display, color = FwTheme.colors.ink)
-        Text(caption, style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
-    }
-}
-
-@Composable
-private fun Fact(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = FwTheme.type.body, color = FwTheme.colors.ink2, modifier = Modifier.weight(1f))
-        Text(value, style = FwTheme.type.label, color = FwTheme.colors.ink)
-    }
-    HorizontalDivider(color = FwTheme.colors.line)
 }
 
 /** The entry's photos, read-only (design.md screen 13); edit the entry to add or remove them. */
 @Composable
 private fun Photos(photos: List<FwPhoto>) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.detail_photos))
+        FwSectionHeader(stringResource(R.string.detail_photos))
         FwPhotoStrip(photos, photoDescription = stringResource(R.string.detail_photo))
     }
 }
@@ -341,7 +359,7 @@ private fun Photos(photos: List<FwPhoto>) {
 @Composable
 private fun Notes(text: String) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FwOverline(stringResource(R.string.detail_notes))
+        FwSectionHeader(stringResource(R.string.detail_notes))
         Text(text, style = FwTheme.type.body, color = FwTheme.colors.ink)
     }
 }

@@ -23,10 +23,14 @@ import androidx.glance.unit.ColorProvider
 import app.fuelwise.core.designsystem.theme.FwSize
 import app.fuelwise.core.designsystem.theme.FwSpacing
 
-/** The widget's card: neutral surface, the launcher's own corner radius (Android 12+). */
+/** The widget's card: neutral surface unless [color] says otherwise, the launcher's own corner radius (Android 12+). */
 @Composable
-internal fun WidgetSurface(modifier: GlanceModifier = GlanceModifier, content: @Composable () -> Unit) {
-    var base = GlanceModifier.fillMaxSize().appWidgetBackground().background(WidgetColors.background)
+internal fun WidgetSurface(
+    modifier: GlanceModifier = GlanceModifier,
+    color: ColorProvider = WidgetColors.background,
+    content: @Composable () -> Unit,
+) {
+    var base = GlanceModifier.fillMaxSize().appWidgetBackground().background(color)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         base = base.cornerRadius(android.R.dimen.system_app_widget_background_radius)
     }
@@ -40,8 +44,8 @@ internal fun WidgetIconButton(
     label: String,
     onClick: Action,
     modifier: GlanceModifier = GlanceModifier,
-    container: ColorProvider = WidgetColors.accentSoft,
-    tint: ColorProvider = WidgetColors.accent,
+    container: ColorProvider,
+    tint: ColorProvider,
 ) {
     var shape = GlanceModifier.size(FwSize.minTouchTarget).background(container)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) shape = shape.cornerRadius(FwSize.minTouchTarget / 2)

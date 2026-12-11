@@ -32,12 +32,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwFilterChip
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwInkButton
 import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.City
@@ -81,14 +84,14 @@ internal fun HistoryContent(
             Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
                 // One import entry point for Fuelio, the template and any spreadsheet (F-13.2).
                 OptionRow(
-                    FwIcons.UploadFile,
+                    fwBadge(FwIcons.UploadFile) { upkeep },
                     stringResource(R.string.history_import),
                     stringResource(R.string.history_import_sub),
                     selected = false,
                     onClick = onImport,
                 )
                 OptionRow(
-                    FwIcons.StartFresh,
+                    fwBadge(FwIcons.StartFresh) { fuel },
                     stringResource(R.string.history_fresh),
                     stringResource(R.string.history_fresh_sub),
                     selected = true,
@@ -133,7 +136,7 @@ internal fun HistoryContent(
 }
 
 @Composable
-private fun OptionRow(icon: Int, title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+private fun OptionRow(badge: FwBadge, title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
     val colors = FwTheme.colors
     Surface(
         onClick = onClick,
@@ -150,12 +153,7 @@ private fun OptionRow(icon: Int, title: String, subtitle: String, selected: Bool
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                Modifier.size(44.dp).background(colors.surface2, FwTheme.radius.tile),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(icon), null, tint = colors.ink)
-            }
+            FwIconBadge(badge)
             Column(Modifier.weight(1f)) {
                 Text(title, style = FwTheme.type.body.copy(fontWeight = FontWeight.Medium), color = colors.ink)
                 Text(subtitle, style = FwTheme.type.bodyS, color = colors.ink2)

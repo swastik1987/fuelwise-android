@@ -144,10 +144,10 @@ fun FwMetricTile(
     }
 }
 
-/** Uppercase section label ("THIS MONTH"). */
+/** A small label above a group of fields or chips, sentence case since 11 Dec 2026. */
 @Composable
 fun FwOverline(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = FwTheme.type.overline, color = FwTheme.colors.ink2, modifier = modifier)
+    Text(text, style = FwTheme.type.label, color = FwTheme.colors.ink, modifier = modifier)
 }
 
 /** Section header: a sentence-case title on the left, optional text action on the right ("See all"). */

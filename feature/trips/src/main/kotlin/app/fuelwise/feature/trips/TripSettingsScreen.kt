@@ -23,11 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwChoiceSheet
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSettingsRow
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.trip.AutoTripPause
 import app.fuelwise.core.domain.trip.RouteRetention
@@ -144,32 +149,41 @@ private fun AutoTripsSection(
 ) {
     Header(R.string.trip_settings_section_auto, first = true)
     val auto = state.autoTrips
-    if (auto != null) {
-        FwSettingsRow(
-            stringResource(R.string.trip_settings_auto_trips),
-            value = autoTripsValue(auto),
-            onClick = { if (auto.enabled) open(TripSettingsSheet.AutoTrips) else actions.onAutoTripSetup() },
-        )
-    }
-    // GPS: what the system allows, for manual and automatic trips alike. Changed in system settings only.
-    FwSettingsRow(
-        stringResource(R.string.trip_settings_location_access),
-        value = stringResource(
-            when (access) {
-                LocationAccess.AllTheTime -> R.string.trip_settings_location_all_the_time
-                LocationAccess.WhileUsing -> R.string.trip_settings_location_while_using
-                LocationAccess.Off -> R.string.trip_settings_location_off
+    FwRowCard(
+        listOfNotNull(
+            auto?.let {
+                FwRow(
+                    fwBadge(FwIcons.Car) { commute },
+                    stringResource(R.string.trip_settings_auto_trips),
+                    autoTripsValue(it),
+                    onClick = { if (it.enabled) open(TripSettingsSheet.AutoTrips) else actions.onAutoTripSetup() },
+                )
+            },
+            // GPS: what the system allows, for manual and automatic trips alike. Changed in system settings only.
+            FwRow(
+                fwBadge(FwIcons.Map) { upkeep },
+                stringResource(R.string.trip_settings_location_access),
+                stringResource(
+                    when (access) {
+                        LocationAccess.AllTheTime -> R.string.trip_settings_location_all_the_time
+                        LocationAccess.WhileUsing -> R.string.trip_settings_location_while_using
+                        LocationAccess.Off -> R.string.trip_settings_location_off
+                    },
+                ),
+                onClick = actions.onLocationAccess,
+            ),
+            if (auto?.enabled == true) {
+                FwRow(
+                    fwBadge(FwIcons.BatteryFull) { battery },
+                    stringResource(R.string.trip_settings_battery_saver),
+                    stringResource(R.string.trip_settings_battery_saver_value),
+                    onClick = actions.onBatterySaver,
+                )
+            } else {
+                null
             },
         ),
-        onClick = actions.onLocationAccess,
     )
-    if (auto?.enabled == true) {
-        FwSettingsRow(
-            stringResource(R.string.trip_settings_battery_saver),
-            value = stringResource(R.string.trip_settings_battery_saver_value),
-            onClick = actions.onBatterySaver,
-        )
-    }
 }
 
 /** Car Bluetooth per vehicle (PRD F-21.3, design.md screen 22): connecting starts a trip for that vehicle. */
@@ -178,16 +192,21 @@ private fun CarSection(state: TripSettingsUiState, actions: TripSettingsActions,
     val link = actions.onLinkCar ?: return
     if (state.autoTrips?.enabled != true || state.cars.isEmpty()) return
     Header(R.string.trip_settings_section_car)
-    state.cars.forEach { car ->
-        FwSettingsRow(
-            car.vehicleName,
-            value = when {
-                !car.linked -> stringResource(R.string.trip_settings_car_none)
-                else -> car.carName ?: stringResource(R.string.trip_settings_car_linked)
-            },
-            onClick = { if (car.linked) open(TripSettingsSheet.CarChoices(car.vehicleId)) else link(car.vehicleId) },
-        )
-    }
+    FwRowCard(
+        state.cars.map { car ->
+            FwRow(
+                fwBadge(FwIcons.Car) { insight },
+                car.vehicleName,
+                when {
+                    !car.linked -> stringResource(R.string.trip_settings_car_none)
+                    else -> car.carName ?: stringResource(R.string.trip_settings_car_linked)
+                },
+                onClick = {
+                    if (car.linked) open(TripSettingsSheet.CarChoices(car.vehicleId)) else link(car.vehicleId)
+                },
+            )
+        },
+    )
 }
 
 /** PRD F-21.6: how long routes stay, places trimmed from route ends, and a separate delete. */
@@ -198,35 +217,44 @@ private fun PrivacySection(
     open: (TripSettingsSheet) -> Unit,
 ) {
     Header(R.string.trip_settings_section_privacy)
-    // Android Geocoder: the one exception to "no coordinates to a lookup service" (CLAUDE.md rule 5, 12 Nov 2026).
-    FwSwitchRow(
-        title = stringResource(R.string.trip_settings_place_names),
-        subtitle = stringResource(R.string.trip_settings_place_names_body),
-        checked = state.placeNames,
-        onCheckedChange = actions.onPlaceNames,
-    )
-    FwSettingsRow(
-        stringResource(R.string.trip_settings_route_retention),
-        value = stringResource(retentionLabel(state.routeRetention)),
-        onClick = { open(TripSettingsSheet.Retention) },
-    )
-    FwSettingsRow(
-        stringResource(R.string.trip_settings_private_places),
-        value = if (state.privatePlaceCount == 0) {
-            stringResource(R.string.trip_settings_private_places_none)
-        } else {
-            pluralStringResource(
-                R.plurals.trip_settings_private_places_count,
-                state.privatePlaceCount,
-                state.privatePlaceCount,
-            )
-        },
-        onClick = actions.onPrivatePlaces,
-    )
-    FwSettingsRow(
-        stringResource(R.string.trip_settings_delete_location),
-        titleColor = FwTheme.colors.negative,
-        onClick = { open(TripSettingsSheet.DeleteLocation) },
+    val places = if (state.privatePlaceCount == 0) {
+        stringResource(R.string.trip_settings_private_places_none)
+    } else {
+        pluralStringResource(
+            R.plurals.trip_settings_private_places_count,
+            state.privatePlaceCount,
+            state.privatePlaceCount,
+        )
+    }
+    FwRowCard(
+        listOf(
+            // Android Geocoder: the one exception to "no coordinates to a lookup service" (CLAUDE.md rule 5).
+            FwRow(
+                fwBadge(FwIcons.Search) { upkeep },
+                stringResource(R.string.trip_settings_place_names),
+                stringResource(R.string.trip_settings_place_names_body),
+                checked = state.placeNames,
+                onCheckedChange = actions.onPlaceNames,
+            ),
+            FwRow(
+                fwBadge(FwIcons.Schedule) { insight },
+                stringResource(R.string.trip_settings_route_retention),
+                stringResource(retentionLabel(state.routeRetention)),
+                onClick = { open(TripSettingsSheet.Retention) },
+            ),
+            FwRow(
+                fwBadge(FwIcons.Shield) { paperwork },
+                stringResource(R.string.trip_settings_private_places),
+                places,
+                onClick = actions.onPrivatePlaces,
+            ),
+            FwRow(
+                FwBadge(FwIcons.Delete, FwTheme.colors.negative),
+                stringResource(R.string.trip_settings_delete_location),
+                onClick = { open(TripSettingsSheet.DeleteLocation) },
+                titleColor = FwTheme.colors.negative,
+            ),
+        ),
     )
 }
 

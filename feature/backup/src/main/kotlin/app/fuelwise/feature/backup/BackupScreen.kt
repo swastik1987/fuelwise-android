@@ -48,19 +48,26 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwInkButton
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.BackupError
 import app.fuelwise.core.model.BackupFrequency
+import app.fuelwise.core.model.BackupSettings
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.sync.drive.BackupManager
 import app.fuelwise.sync.drive.RemoteBackup
@@ -190,30 +197,15 @@ internal fun BackupContent(state: BackupUiState, actions: BackupActions) {
             }
             s.lastError?.let { error -> ErrorBanner(error, actions) }
             if (s.isSignedIn) {
-                FwOverline(stringResource(R.string.backup_frequency))
+                FwSectionHeader(stringResource(R.string.backup_frequency))
                 val options = BackupFrequency.entries
                 FwSegmentedControl(
                     options = options.map { stringResource(frequencyLabel(it)) },
                     selectedIndex = options.indexOf(s.frequency),
                     onSelect = { actions.onFrequency(options[it]) },
                 )
-                FwSwitchRow(
-                    title = stringResource(R.string.backup_wifi_only),
-                    checked = s.wifiOnly,
-                    onCheckedChange = actions.onWifiOnly,
-                )
-                FwSwitchRow(
-                    title = stringResource(R.string.backup_charging),
-                    checked = s.chargingOnly,
-                    onCheckedChange = actions.onCharging,
-                )
             }
-            FwSwitchRow(
-                title = stringResource(R.string.backup_encrypt),
-                subtitle = stringResource(R.string.backup_encrypt_body),
-                checked = s.encrypted,
-                onCheckedChange = { on -> if (on) settingPassphrase = true else confirmDisable = true },
-            )
+            BackupSwitches(s, actions) { on -> if (on) settingPassphrase = true else confirmDisable = true }
             if (s.isSignedIn) {
                 FwInkButton(
                     stringResource(R.string.backup_now),
@@ -229,7 +221,7 @@ internal fun BackupContent(state: BackupUiState, actions: BackupActions) {
                 )
                 VisibleCopy(busy, actions.onSaveCopy)
             }
-            FwOverline(stringResource(R.string.backup_file_section))
+            FwSectionHeader(stringResource(R.string.backup_file_section))
             Text(stringResource(R.string.backup_file_body), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FwSecondaryButton(
@@ -318,14 +310,14 @@ private fun StatusHero(state: BackupUiState) {
             FwTheme.colors.positive to
                 stringResource(R.string.backup_status_ok, ago(lastSuccess, state.nowUtcMs))
 
-        else -> FwTheme.colors.ink3 to stringResource(R.string.backup_status_never)
+        else -> FwTheme.colors.badges.other to stringResource(R.string.backup_status_never)
     }
     FwCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.busy != null) {
                 CircularProgressIndicator(Modifier.size(14.dp), color = FwTheme.colors.ink, strokeWidth = 2.dp)
             } else {
-                Box(Modifier.size(12.dp).background(dot, CircleShape))
+                FwIconBadge(FwBadge(if (s.lastError != null) FwIcons.Info else FwIcons.CloudDone, dot))
             }
             Text(title, style = FwTheme.type.h3, color = FwTheme.colors.ink)
         }

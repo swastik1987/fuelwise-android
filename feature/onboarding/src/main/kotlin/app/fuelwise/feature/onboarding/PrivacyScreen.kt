@@ -25,8 +25,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 
@@ -55,21 +58,24 @@ internal fun PrivacyContent(
                 Text(stringResource(R.string.privacy_title), style = FwTheme.type.h1, color = FwTheme.colors.ink)
                 Text(stringResource(R.string.privacy_sub), style = FwTheme.type.body, color = FwTheme.colors.ink2)
             }
-            FwCard(contentPadding = PaddingValues(horizontal = FwTheme.spacing.l)) {
-                FwSwitchRow(
-                    title = stringResource(R.string.privacy_weekly),
-                    subtitle = stringResource(R.string.privacy_weekly_sub),
-                    checked = state.weeklyDigest,
-                    onCheckedChange = onWeeklyDigest,
-                )
-                HorizontalDivider(color = FwTheme.colors.line)
-                FwSwitchRow(
-                    title = stringResource(R.string.privacy_monthly),
-                    subtitle = stringResource(R.string.privacy_monthly_sub),
-                    checked = state.monthlyRecap,
-                    onCheckedChange = onMonthlyRecap,
-                )
-            }
+            FwRowCard(
+                listOf(
+                    FwRow(
+                        fwBadge(FwIcons.Insights) { insight },
+                        stringResource(R.string.privacy_weekly),
+                        stringResource(R.string.privacy_weekly_sub),
+                        checked = state.weeklyDigest,
+                        onCheckedChange = onWeeklyDigest,
+                    ),
+                    FwRow(
+                        fwBadge(FwIcons.Share) { personal },
+                        stringResource(R.string.privacy_monthly),
+                        stringResource(R.string.privacy_monthly_sub),
+                        checked = state.monthlyRecap,
+                        onCheckedChange = onMonthlyRecap,
+                    ),
+                ),
+            )
             Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s)) {
                 Icon(painterResource(FwIcons.Lock), null, tint = FwTheme.colors.ink2, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.privacy_note), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)

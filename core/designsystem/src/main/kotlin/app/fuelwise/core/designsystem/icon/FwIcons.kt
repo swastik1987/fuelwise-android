@@ -171,4 +171,8 @@ object FwIcons {
     @DrawableRes val Flame = R.drawable.fw_ic_flame
 
     @DrawableRes val Tune = R.drawable.fw_ic_tune
+
+    @DrawableRes val Contrast = R.drawable.fw_ic_contrast
+
+    @DrawableRes val Language = R.drawable.fw_ic_language
 }

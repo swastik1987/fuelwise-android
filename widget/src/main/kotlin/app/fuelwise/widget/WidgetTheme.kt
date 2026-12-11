@@ -12,18 +12,21 @@ import app.fuelwise.core.designsystem.theme.LightFwColors
 /**
  * Design-system tokens (docs/design.md §4) for Glance, which draws RemoteViews rather than Compose UI. Each colour
  * follows the launcher's light/dark setting. Backgrounds are the neutral surface tokens, not the accent, so widgets sit
- * quietly on Material You wallpapers (design.md screen 30).
+ * quietly on Material You wallpapers (design.md screen 30); the status widget is saffron and the trip widget teal, with
+ * white icons on coloured badges (owner choice 11 Dec 2026).
  */
 internal object WidgetColors {
     val background = pair { surface }
-    val tile = pair { surface2 }
     val ink = pair { ink }
     val ink2 = pair { ink2 }
-    val accent = pair { accent }
-    val onAccent = pair { onAccent }
-    val accentSoft = pair { accentSoft }
-    val warning = pair { warning }
-    val negative = pair { negative }
+    val hero = pair { hero.container }
+    val onHero = pair { hero.content }
+    val onHeroMuted = pair { hero.muted }
+    val trip = pair { badges.commute }
+    val onBadge = pair { badges.onBadge }
+    val fuel = pair { badges.fuel }
+    val battery = pair { badges.battery }
+    val money = pair { badges.personal }
 
     private fun pair(token: FwColors.() -> androidx.compose.ui.graphics.Color): ColorProvider =
         ColorProvider(day = LightFwColors.token(), night = DarkFwColors.token())

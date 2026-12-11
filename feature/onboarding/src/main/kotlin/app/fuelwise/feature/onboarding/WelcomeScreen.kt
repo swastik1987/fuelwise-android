@@ -24,9 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.fuelwise.core.designsystem.component.FwBadge
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwLogoMark
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwTextButton
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 
@@ -70,9 +73,9 @@ internal fun WelcomeScreen(onGetStarted: () -> Unit, onRestore: () -> Unit = {})
                 modifier = Modifier.padding(top = FwTheme.spacing.xxl, bottom = FwTheme.spacing.xl),
             )
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                TrustLine(FwIcons.NoAds, stringResource(R.string.welcome_trust_ads))
-                TrustLine(FwIcons.NoAccount, stringResource(R.string.welcome_trust_account))
-                TrustLine(FwIcons.CloudDone, stringResource(R.string.welcome_trust_drive))
+                TrustLine(fwBadge(FwIcons.NoAds) { personal }, stringResource(R.string.welcome_trust_ads))
+                TrustLine(fwBadge(FwIcons.NoAccount) { upkeep }, stringResource(R.string.welcome_trust_account))
+                TrustLine(fwBadge(FwIcons.CloudDone) { commute }, stringResource(R.string.welcome_trust_drive))
             }
         }
         FwPrimaryButton(
@@ -89,17 +92,12 @@ internal fun WelcomeScreen(onGetStarted: () -> Unit, onRestore: () -> Unit = {})
 }
 
 @Composable
-private fun TrustLine(icon: Int, text: String) {
+private fun TrustLine(badge: FwBadge, text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
     ) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            tint = FwTheme.colors.ink2,
-            modifier = Modifier.size(22.dp),
-        )
+        FwIconBadge(badge)
         Text(text, style = FwTheme.type.body, color = FwTheme.colors.ink)
     }
 }

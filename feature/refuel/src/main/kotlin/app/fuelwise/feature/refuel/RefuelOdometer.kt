@@ -35,14 +35,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCheckboxRow
 import app.fuelwise.core.designsystem.component.FwChoiceChip
 import app.fuelwise.core.designsystem.component.FwEntrySheet
 import app.fuelwise.core.designsystem.component.FwHeaderChip
 import app.fuelwise.core.designsystem.component.FwKeypadBar
 import app.fuelwise.core.designsystem.component.FwNumericKeypad
-import app.fuelwise.core.designsystem.component.FwOdometerField
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
 import app.fuelwise.core.designsystem.component.FwTextButton
@@ -74,7 +73,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun OdometerSection(state: RefuelFormState, actions: RefuelActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwOverline(stringResource(R.string.refuel_odometer))
         if (state.previousFillOdometer != null && !state.isEdit) {
             FwSegmentedControl(
                 options = listOf(
@@ -106,6 +104,8 @@ private fun TripMeterRow(state: RefuelFormState, trip: String, previous: Double,
         focused = state.focus == NumericField.Odometer,
         onClick = { actions.onFocus(NumericField.Odometer) },
         autoLabel = "",
+        badge = FwBadge(FwIcons.Speed, FwTheme.colors.badges.commute),
+        tint = FwTheme.colors.tints.distance,
     )
     Text(
         stringResource(
@@ -120,20 +120,23 @@ private fun TripMeterRow(state: RefuelFormState, trip: String, previous: Double,
 
 @Composable
 private fun OdometerField(state: RefuelFormState, actions: RefuelActions) {
-    val predicted = state.predictedOdometer?.toLong()?.toString()
-    FwOdometerField(
-        typed = state.odometer.substringBefore('.'),
-        predicted = predicted,
+    FwTriangleRow(
+        label = stringResource(R.string.refuel_mode_odometer),
+        value = state.odometer,
+        unit = stringResource(app.fuelwise.core.ui.R.string.unit_km),
+        isComputed = false,
         focused = state.focus == NumericField.Odometer,
-        error = state.problems.isNotEmpty() || RequiredField.Odometer in state.missing,
         onClick = { actions.onFocus(NumericField.Odometer) },
-        contentDescription = stringResource(R.string.refuel_odometer_cd, state.odometer.ifEmpty { "—" }),
+        autoLabel = "",
+        badge = FwBadge(FwIcons.Speed, FwTheme.colors.badges.commute),
+        tint = FwTheme.colors.tints.distance,
+        error = state.problems.isNotEmpty() || RequiredField.Odometer in state.missing,
         trailing = {
             if (state.odometer.isEmpty() && state.predictedOdometer != null) {
                 Surface(
                     onClick = actions.onUsePrediction,
                     shape = FwTheme.radius.pill,
-                    color = FwTheme.colors.accentSoft,
+                    color = FwTheme.colors.surface,
                 ) {
                     Text(
                         stringResource(

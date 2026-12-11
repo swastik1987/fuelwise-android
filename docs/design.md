@@ -167,8 +167,8 @@ Design each component in light and dark, with its states.
 | **Entry row** | 64 dp tall. Left: 40 dp rounded-square icon tile tinted with the energy/category colour at 14%. Middle: title (`body`, e.g. "Petrol · 32.4 L") and meta (`body-s` `ink-3`, e.g. "Shell, HSR Layout · 42,318 km"). Right: amount (`body` 600, tnum) and efficiency chip if present. |
 | **Section header** | `overline` + optional right-aligned text link ("See all"). |
 | **Numeric keypad** | Custom in-sheet keypad (3×4: digits, ".", backspace). Keys 64 dp tall, `h2` digits, `surface-2` keys on `surface`. Above it: a "Next field" pill and the field-focus indicator. The system keyboard is never shown for numeric entry. |
-| **Price triangle input** | Three stacked fields (Quantity / Price per L / Total ₹). The two user-entered fields show `ink`; the computed field shows `ink-3` with a "=" prefix and a small "auto" tag. Tapping a computed field makes it editable and auto-computes another field. |
-| **Odometer input** | Large Geist Mono digits in individual cells (like a mechanical odometer) with a faint predicted value as placeholder. A "Use 42,318" chip accepts the prediction. Toggle "Odometer / Trip since last fill". |
+| **Price triangle input** | Each row is tinted with an icon badge by its kind of figure (11 Dec 2026): quantity amber, price pink, total grey, odometer blue. Three stacked fields (Quantity / Price per L / Total ₹). The two user-entered fields show `ink`; the computed field shows `ink-3` with a "=" prefix and a small "auto" tag. Tapping a computed field makes it editable and auto-computes another field. |
+| **Odometer input** | A form row like the others (11 Dec 2026), blue with the speedometer badge. A "Use 42,318" chip accepts the prediction. Toggle "Odometer / Trip since last fill". |
 | **Full-tank toggle** | Segmented control: "Full tank" / "Partial", with the tank glyph animation. |
 | **Bottom sheet** | 32 dp top radius, grab handle, title `h3`, primary button pinned to the bottom. Entry sheets open at 92% height. |
 | **Primary button** | Full-width, 56 dp, accent fill, `label` 600. Pressed: darken 8%. Disabled: `surface-2` + `ink-3`. |

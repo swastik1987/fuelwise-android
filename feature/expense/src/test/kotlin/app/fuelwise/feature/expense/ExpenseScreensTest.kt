@@ -7,8 +7,10 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.fuelwise.core.designsystem.component.FwPhoto
 import app.fuelwise.core.designsystem.theme.FuelwiseTheme
+import app.fuelwise.core.model.SystemCategory
 import app.fuelwise.core.model.Trip
 import app.fuelwise.core.model.TripPurpose
+import app.fuelwise.core.testing.FakeCategoryRepository
 import app.fuelwise.core.testing.SampleVehicles
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -74,7 +76,22 @@ class ExpenseScreensTest {
 
     @Test fun tollWithTripDark() = capture("expense_toll_trip_dark", true)
 
-    private fun capture(name: String, dark: Boolean) {
+    // The category grid: tinted tiles, the picked one solid (owner choice 11 Dec 2026).
+    private val expense = state.copy(
+        isToll = false,
+        categories = FakeCategoryRepository.SYSTEM,
+        categoryId = SystemCategory.Service.id,
+        amount = "4850",
+        odometer = "44000",
+        trips = emptyList(),
+        photos = emptyList(),
+    )
+
+    @Test fun expenseLight() = capture("expense_light", false, expense)
+
+    @Test fun expenseDark() = capture("expense_dark", true, expense)
+
+    private fun capture(name: String, dark: Boolean, state: ExpenseFormState = this.state) {
         compose.setContent {
             FuelwiseTheme(darkTheme = dark) { ExpenseContent(state, ExpenseActions(), onClose = {}, nowUtcMs = now) }
         }

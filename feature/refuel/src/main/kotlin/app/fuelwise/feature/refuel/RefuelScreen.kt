@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,14 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.data.photo.EntryPhotoDraft
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCheckboxRow
 import app.fuelwise.core.designsystem.component.FwChoiceChip
 import app.fuelwise.core.designsystem.component.FwEntrySheet
 import app.fuelwise.core.designsystem.component.FwHeaderChip
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwKeypadBar
 import app.fuelwise.core.designsystem.component.FwNumericKeypad
-import app.fuelwise.core.designsystem.component.FwOdometerField
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
 import app.fuelwise.core.designsystem.component.FwTextButton
@@ -264,6 +265,8 @@ internal fun RefuelContent(
 @Composable
 private fun TriangleSection(state: RefuelFormState, actions: RefuelActions) {
     val unit = unitLabel(state)
+    val tints = FwTheme.colors.tints
+    val badges = FwTheme.colors.badges
     val auto = stringResource(R.string.refuel_auto)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FwTriangleRow(
@@ -274,6 +277,8 @@ private fun TriangleSection(state: RefuelFormState, actions: RefuelActions) {
             focused = state.focus == NumericField.Quantity,
             onClick = { actions.onFocus(NumericField.Quantity) },
             autoLabel = auto,
+            badge = FwBadge(if (state.isCharge) FwIcons.Bolt else FwIcons.Drop, badges.fuel),
+            tint = tints.fuel,
         )
         FwTriangleRow(
             label = stringResource(if (state.isCharge) R.string.refuel_tariff else R.string.refuel_price, unit),
@@ -283,6 +288,8 @@ private fun TriangleSection(state: RefuelFormState, actions: RefuelActions) {
             focused = state.focus == NumericField.UnitPrice,
             onClick = { actions.onFocus(NumericField.UnitPrice) },
             autoLabel = auto,
+            badge = FwBadge(FwIcons.Sell, badges.personal),
+            tint = tints.money,
             caption = when {
                 state.computedField == Field.UnitPrice -> null
                 state.homeTariffPrice -> stringResource(R.string.refuel_price_home_tariff)
@@ -299,6 +306,7 @@ private fun TriangleSection(state: RefuelFormState, actions: RefuelActions) {
             focused = state.focus == NumericField.Total,
             onClick = { actions.onFocus(NumericField.Total) },
             autoLabel = auto,
+            badge = FwBadge(FwIcons.Cash, badges.other),
         )
         if (RequiredField.Quantity in state.missing || RequiredField.Total in state.missing) {
             Text(
@@ -313,13 +321,19 @@ private fun TriangleSection(state: RefuelFormState, actions: RefuelActions) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FuelSection(state: RefuelFormState, actions: RefuelActions) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FwSegmentedControl(
-            options = listOf(stringResource(R.string.refuel_full), stringResource(R.string.refuel_partial)),
-            selectedIndex = if (state.isFull) 0 else 1,
-            onSelect = { actions.onFull(it == 0) },
-            modifier = Modifier.weight(1f),
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
+    ) {
+        FwChoiceChip(
+            stringResource(R.string.refuel_full),
+            state.isFull,
+            { actions.onFull(true) },
+            icon = FwIcons.Fuel,
         )
+        FwChoiceChip(stringResource(R.string.refuel_partial), !state.isFull, { actions.onFull(false) })
+        Spacer(Modifier.weight(1f))
         MoreToggle(state.moreExpanded, actions.onToggleMore)
     }
     if (state.moreExpanded) {
@@ -381,7 +395,12 @@ private fun FuelSection(state: RefuelFormState, actions: RefuelActions) {
 private fun ChargeSection(state: RefuelFormState, actions: RefuelActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            FwOverline(stringResource(R.string.refuel_battery), Modifier.weight(1f))
+            Text(
+                stringResource(R.string.refuel_battery),
+                style = FwTheme.type.label,
+                color = FwTheme.colors.ink,
+                modifier = Modifier.weight(1f),
+            )
             Text(
                 stringResource(R.string.refuel_soc_range, state.socStart.roundToInt(), state.socEnd.roundToInt()),
                 style = FwTheme.type.label.copy(fontWeight = FontWeight.SemiBold),
@@ -400,7 +419,7 @@ private fun ChargeSection(state: RefuelFormState, actions: RefuelActions) {
                 inactiveTickColor = FwTheme.colors.surface2,
             ),
         )
-        FwOverline(stringResource(R.string.refuel_charger))
+        Text(stringResource(R.string.refuel_charger), style = FwTheme.type.label, color = FwTheme.colors.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ChargerType.entries.forEach { c ->
                 FwChoiceChip(stringResource(EntryLabels.charger(c)), state.charger == c, { actions.onCharger(c) })
@@ -534,25 +553,26 @@ private fun ScanBanner(onScan: () -> Unit) {
     Surface(
         onClick = onScan,
         shape = FwTheme.radius.input,
-        color = FwTheme.colors.surface2,
-        modifier = Modifier.fillMaxWidth().heightIn(min = FwTheme.size.minTouchTarget),
+        color = FwTheme.colors.hero.container,
+        contentColor = FwTheme.colors.hero.content,
+        modifier = Modifier.fillMaxWidth().heightIn(min = FwTheme.size.buttonHeight),
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(FwIcons.Camera), null, tint = FwTheme.colors.ink, modifier = Modifier.size(20.dp))
+            FwIconBadge(FwBadge(FwIcons.Camera, FwTheme.colors.badges.fuel))
             Text(
                 stringResource(R.string.refuel_scan_banner),
                 style = FwTheme.type.label,
-                color = FwTheme.colors.ink,
+                color = FwTheme.colors.hero.content,
                 modifier = Modifier.weight(1f),
             )
             Icon(
                 painterResource(FwIcons.ChevronRight),
                 null,
-                tint = FwTheme.colors.ink2,
+                tint = FwTheme.colors.hero.muted,
                 modifier = Modifier.size(20.dp),
             )
         }

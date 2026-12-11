@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.fuelwise.core.designsystem.component.FwChoiceChip
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -36,7 +35,7 @@ internal fun StationSection(state: RefuelFormState, actions: RefuelActions) {
     val detect = state.stationDetect
     if (detect == StationDetect.Off) return
     Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
-        FwOverline(stringResource(R.string.refuel_station))
+        Text(stringResource(R.string.refuel_station), style = FwTheme.type.label, color = FwTheme.colors.ink)
         when (detect) {
             StationDetect.NeedsPermission -> {
                 FwSecondaryButton(

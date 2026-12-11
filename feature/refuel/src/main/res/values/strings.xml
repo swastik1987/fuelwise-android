@@ -11,7 +11,6 @@
     <string name="refuel_trip_meter">Trip meter</string>
     <string name="refuel_trip_meter_since">Trip meter since last fill</string>
     <string name="refuel_trip_meter_result">Last fill %1$s km + trip = %2$s km</string>
-    <string name="refuel_odometer_cd">Odometer, %1$s km</string>
     <string name="refuel_use_prediction">Use %1$s</string>
     <string name="refuel_error_odo_low">Lower than your last entry: %1$s km on %2$s.</string>
     <string name="refuel_error_odo_high">Higher than a later entry: %1$s km on %2$s.</string>

@@ -10,7 +10,6 @@
     <string name="refuel_trip_meter">ट्रिप मीटर</string>
     <string name="refuel_trip_meter_since">पिछली फ़िल से ट्रिप मीटर</string>
     <string name="refuel_trip_meter_result">पिछली फ़िल %1$s km + ट्रिप = %2$s km</string>
-    <string name="refuel_odometer_cd">ओडोमीटर, %1$s km</string>
     <string name="refuel_use_prediction">%1$s रखें</string>
     <string name="refuel_error_odo_low">पिछली एंट्री से कम है: %2$s को %1$s km।</string>
     <string name="refuel_error_odo_high">बाद की एंट्री से ज़्यादा है: %2$s को %1$s km।</string>

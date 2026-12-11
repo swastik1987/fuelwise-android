@@ -3,7 +3,6 @@ package app.fuelwise.feature.expense
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,13 +43,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.data.photo.EntryPhotoDraft
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCheckboxRow
 import app.fuelwise.core.designsystem.component.FwChoiceChip
 import app.fuelwise.core.designsystem.component.FwEntrySheet
 import app.fuelwise.core.designsystem.component.FwHeaderChip
 import app.fuelwise.core.designsystem.component.FwKeypadBar
 import app.fuelwise.core.designsystem.component.FwNumericKeypad
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
 import app.fuelwise.core.designsystem.component.FwTextField
@@ -66,7 +65,9 @@ import app.fuelwise.core.model.Trip
 import app.fuelwise.core.ui.care.CareLabels
 import app.fuelwise.core.ui.entry.EntryDateTimePicker
 import app.fuelwise.core.ui.entry.EntryLabels
+import app.fuelwise.core.ui.entry.categoryBadge
 import app.fuelwise.core.ui.entry.categoryName
+import app.fuelwise.core.ui.entry.categoryTint
 import app.fuelwise.core.ui.entry.entryDateTimeLabel
 import app.fuelwise.core.ui.format.IndianNumberFormat
 import app.fuelwise.core.ui.format.MoneyInput
@@ -205,6 +206,7 @@ internal fun ExpenseContent(
                     onValueChange = actions.onPlaza,
                     label = stringResource(R.string.expense_plaza),
                     placeholder = stringResource(R.string.expense_plaza_placeholder),
+                    badge = FwBadge(FwIcons.Toll, FwTheme.colors.badges.other),
                     capitalization = KeyboardCapitalization.Words,
                     modifier = Modifier.onFocusChanged { if (it.isFocused) actions.onFocus(null) },
                 )
@@ -226,7 +228,7 @@ internal fun ExpenseContent(
                     onSelect = { actions.onTollMethod(it == 0) },
                 )
             } else {
-                FwOverline(stringResource(R.string.expense_category))
+                Text(stringResource(R.string.expense_category), style = FwTheme.type.label, color = FwTheme.colors.ink)
                 CategoryGrid(state.categories, state.categoryId, actions.onCategory)
                 if (state.categoryMissing) {
                     Text(
@@ -244,6 +246,9 @@ internal fun ExpenseContent(
                 focused = state.focus == ExpenseField.Amount,
                 onClick = { actions.onFocus(ExpenseField.Amount) },
                 autoLabel = "",
+                badge = FwBadge(FwIcons.Cash, FwTheme.colors.badges.personal),
+                tint = FwTheme.colors.tints.money,
+                error = state.amountMissing,
             )
             if (state.amountMissing) {
                 Text(
@@ -260,6 +265,8 @@ internal fun ExpenseContent(
                 focused = state.focus == ExpenseField.Odometer,
                 onClick = { actions.onFocus(ExpenseField.Odometer) },
                 autoLabel = "",
+                badge = FwBadge(FwIcons.Speed, FwTheme.colors.badges.commute),
+                tint = FwTheme.colors.tints.distance,
             )
             if (!state.isToll) {
                 Text(stringResource(R.string.expense_payment), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
@@ -279,6 +286,7 @@ internal fun ExpenseContent(
                 value = state.notes,
                 onValueChange = actions.onNotes,
                 label = stringResource(R.string.expense_notes),
+                badge = FwBadge(FwIcons.Edit, FwTheme.colors.badges.other),
                 singleLine = false,
                 modifier = Modifier.onFocusChanged { if (it.isFocused) actions.onFocus(null) },
             )
@@ -324,6 +332,8 @@ private fun CategoryGrid(categories: List<Category>, selectedId: String?, onSele
     ) {
         shown.forEach { category ->
             val selected = category.id == selectedId
+            val tint = categoryTint(category)
+            val content = if (selected) FwTheme.colors.badges.onBadge else tint.content
             Surface(
                 onClick = { onSelect(category.id) },
                 modifier = Modifier.weight(1f).heightIn(min = 72.dp).semantics {
@@ -331,8 +341,7 @@ private fun CategoryGrid(categories: List<Category>, selectedId: String?, onSele
                     role = Role.RadioButton
                 },
                 shape = FwTheme.radius.segment,
-                color = FwTheme.colors.surface2,
-                border = if (selected) BorderStroke(1.5.dp, FwTheme.colors.ink) else null,
+                color = if (selected) categoryBadge(category) else tint.container,
             ) {
                 Column(
                     Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
@@ -342,13 +351,13 @@ private fun CategoryGrid(categories: List<Category>, selectedId: String?, onSele
                     Icon(
                         painterResource(EntryLabels.categoryIcon(category)),
                         null,
-                        tint = FwTheme.colors.ink,
+                        tint = content,
                         modifier = Modifier.size(22.dp),
                     )
                     Text(
                         categoryName(category),
                         style = FwTheme.type.caption,
-                        color = FwTheme.colors.ink,
+                        color = content,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )

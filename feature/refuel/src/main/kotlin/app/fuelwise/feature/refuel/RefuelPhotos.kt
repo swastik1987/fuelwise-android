@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPhotoStrip
 import app.fuelwise.core.designsystem.theme.FwTheme
 
@@ -13,7 +12,7 @@ import app.fuelwise.core.designsystem.theme.FwTheme
 @Composable
 internal fun EntryPhotos(state: RefuelFormState, actions: RefuelActions) {
     Column(verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
-        FwOverline(stringResource(R.string.refuel_photos))
+        Text(stringResource(R.string.refuel_photos), style = FwTheme.type.label, color = FwTheme.colors.ink)
         FwPhotoStrip(
             photos = state.photos,
             photoDescription = stringResource(R.string.refuel_photo),

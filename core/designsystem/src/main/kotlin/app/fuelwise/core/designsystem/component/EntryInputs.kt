@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
+import app.fuelwise.core.designsystem.theme.FwTint
 
 /**
  * Entry sheet frame (docs/design.md §5 "Bottom sheet"): a strip of scrim above a 32 dp-radius surface with a grab
@@ -109,57 +110,10 @@ fun FwHeaderChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * Mechanical-odometer input (docs/design.md §5): Geist Mono digits in cells, the prediction faint until typed.
- * Typed digits fill from the right like a real odometer. Shows at least [minCells] cells.
- */
-@Composable
-fun FwOdometerField(
-    typed: String,
-    predicted: String?,
-    focused: Boolean,
-    error: Boolean,
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    minCells: Int = 6,
-    trailing: @Composable RowScope.() -> Unit = {},
-) {
-    val colors = FwTheme.colors
-    val shown = typed.ifEmpty { predicted.orEmpty() }
-    val cells = maxOf(minCells, shown.length)
-    val padded = shown.padStart(cells, ' ')
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button)
-            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        padded.forEach { ch ->
-            val border = when {
-                error -> BorderStroke(1.5.dp, colors.negative)
-                focused -> BorderStroke(1.5.dp, colors.ink)
-                else -> BorderStroke(1.dp, colors.line)
-            }
-            Box(
-                Modifier.weight(1f).height(48.dp).border(border, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    ch.toString(),
-                    style = FwTheme.type.mono,
-                    color = if (typed.isEmpty()) colors.ink3 else colors.ink,
-                )
-            }
-        }
-        trailing()
-    }
-}
-
-/**
  * One row of the price triangle (docs/design.md §5): label (+ optional source caption) on the left, value on the
  * right. The computed field shows `ink-2` text with a "=" prefix and an "auto" tag; the focused field an ink outline.
+ * [badge] and [tint] colour it by its kind of figure (owner choice 11 Dec 2026); [trailing] holds
+ * "Use 42,318".
  */
 @Composable
 fun FwTriangleRow(
@@ -172,22 +126,32 @@ fun FwTriangleRow(
     autoLabel: String,
     modifier: Modifier = Modifier,
     caption: String? = null,
+    badge: FwBadge? = null,
+    tint: FwTint? = null,
+    error: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = FwTheme.colors
+    val outline = when {
+        error -> colors.negative
+        focused -> colors.ink
+        else -> null
+    }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(colors.surface2, FwTheme.radius.input)
-            .then(if (focused) Modifier.border(1.5.dp, colors.ink, FwTheme.radius.input) else Modifier)
+            .background(tint?.container ?: colors.surface2, FwTheme.radius.input)
+            .then(outline?.let { Modifier.border(1.5.dp, it, FwTheme.radius.input) } ?: Modifier)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {
                 selected = focused
                 role = Role.Button
             }
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = if (badge == null) FwTheme.spacing.m else FwTheme.spacing.s, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        badge?.let { FwIconBadge(it, Modifier.padding(end = FwTheme.spacing.s)) }
         Column(Modifier.weight(1f)) {
             Text(label, style = FwTheme.type.bodyS, color = colors.ink2)
             if (caption != null) Text(caption, style = FwTheme.type.caption, color = colors.ink2)
@@ -211,6 +175,7 @@ fun FwTriangleRow(
         if (unit != null && value.isNotEmpty()) {
             Text(unit, style = FwTheme.type.label, color = colors.ink2, modifier = Modifier.padding(start = 4.dp))
         }
+        trailing?.invoke()
     }
 }
 

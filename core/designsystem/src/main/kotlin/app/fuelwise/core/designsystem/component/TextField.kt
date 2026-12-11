@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.fuelwise.core.designsystem.theme.FwTheme
+import app.fuelwise.core.designsystem.theme.FwTint
 
 /**
  * Filled input: `surface-2`, 16 dp radius, label inside the field, optional trailing unit ("km", "L").
@@ -53,6 +54,9 @@ fun FwTextField(
     singleLine: Boolean = true,
     /** E.g. [androidx.compose.ui.text.input.PasswordVisualTransformation] for passphrases. */
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** Leading icon and background of an entry form field, by its kind of figure. */
+    badge: FwBadge? = null,
+    tint: FwTint? = null,
 ) {
     val colors = FwTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -84,11 +88,12 @@ fun FwTextField(
                 Row(
                     modifier = Modifier
                         .heightIn(min = 60.dp)
-                        .background(colors.surface2, FwTheme.radius.input)
+                        .background(tint?.container ?: colors.surface2, FwTheme.radius.input)
                         .then(if (outline != null) Modifier.border(outline, FwTheme.radius.input) else Modifier)
                         .padding(horizontal = FwTheme.spacing.m, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    badge?.let { FwIconBadge(it, Modifier.padding(end = FwTheme.spacing.s)) }
                     Column(Modifier.weight(1f)) {
                         Text(label, style = FwTheme.type.caption, color = colors.ink2)
                         Box {

@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -27,10 +28,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwChoiceChip
 import app.fuelwise.core.designsystem.component.FwEntrySheet
 import app.fuelwise.core.designsystem.component.FwHeaderChip
-import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -137,12 +139,14 @@ internal fun TripEditorContent(
                     label = stringResource(R.string.trips_start_odometer),
                     unit = stringResource(R.string.trips_km_unit),
                     keyboardType = KeyboardType.Decimal,
+                    tint = FwTheme.colors.tints.distance,
                     modifier = Modifier.weight(1f),
                 )
                 FwTextField(
                     value = state.endOdometer,
                     onValueChange = actions.onEndOdometer,
                     label = stringResource(R.string.trips_end_odometer),
+                    tint = FwTheme.colors.tints.distance,
                     unit = stringResource(R.string.trips_km_unit),
                     keyboardType = KeyboardType.Decimal,
                     error = if (state.distanceError == DistanceError.EndNotAfterStart) {
@@ -165,6 +169,8 @@ internal fun TripEditorContent(
                     value = state.distance,
                     onValueChange = actions.onDistance,
                     label = stringResource(R.string.trips_distance),
+                    badge = FwBadge(FwIcons.Road, FwTheme.colors.badges.commute),
+                    tint = FwTheme.colors.tints.distance,
                     placeholder = stringResource(R.string.trips_distance_hint),
                     unit = stringResource(R.string.trips_km_unit),
                     keyboardType = KeyboardType.Decimal,
@@ -177,13 +183,18 @@ internal fun TripEditorContent(
             }
             EstimateLine(state.estimate, state.unitSettings.forVehicle(state.vehicle?.id))
 
-            FwOverline(stringResource(R.string.trips_purpose))
+            Text(stringResource(R.string.trips_purpose), style = FwTheme.type.label, color = FwTheme.colors.ink)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TripPurpose.entries.forEach { p ->
-                    FwChoiceChip(stringResource(TripLabels.purpose(p)), state.purpose == p, { actions.onPurpose(p) })
+                    FwChoiceChip(
+                        stringResource(TripLabels.purpose(p)),
+                        state.purpose == p,
+                        { actions.onPurpose(p) },
+                        icon = TripLabels.purposeIcon(p),
+                    )
                 }
             }
             if (state.purpose == TripPurpose.Custom) {
@@ -213,6 +224,7 @@ internal fun TripEditorContent(
                 value = state.notes,
                 onValueChange = actions.onNotes,
                 label = stringResource(R.string.trips_notes),
+                badge = FwBadge(FwIcons.Edit, FwTheme.colors.badges.other),
                 singleLine = false,
                 imeAction = ImeAction.Default,
             )
@@ -261,5 +273,15 @@ private fun EstimateLine(estimate: TripCostEstimate?, units: DisplayUnits) {
             IndianNumberFormat.rupees(basis.costPerKm),
         )
     }
-    Text(text, style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(FwTheme.colors.tints.fuel.container, FwTheme.radius.input)
+            .padding(FwTheme.spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
+    ) {
+        FwIconBadge(FwBadge(FwIcons.Fuel, FwTheme.colors.badges.fuel))
+        Text(text, style = FwTheme.type.bodyS, color = FwTheme.colors.ink)
+    }
 }

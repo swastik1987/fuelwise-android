@@ -44,18 +44,25 @@ fun FwFilterChip(
     )
 }
 
-/** In-sheet choice chip (grade, payment, charger): selected = 1.5 dp ink outline on `surface-2`. */
+/** In-sheet choice chip (grade, payment, charger), selected = ink like the filter chips (owner choice 11 Dec 2026). */
 @Composable
-fun FwChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FwChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+) {
     val colors = FwTheme.colors
     FwChipBase(
         label = label,
         selected = selected,
         onClick = onClick,
         modifier = modifier,
-        container = colors.surface2,
-        content = colors.ink,
-        border = if (selected) BorderStroke(1.5.dp, colors.ink) else null,
+        container = if (selected) colors.ink else colors.surface2,
+        content = if (selected) colors.bg else colors.ink,
+        border = null,
+        icon = icon,
     )
 }
 

@@ -156,7 +156,7 @@ private fun PresetGrid(onPick: (ReminderKind) -> Unit) {
         ) {
             PRESETS.forEach { kind ->
                 Column(
-                    Modifier.weight(1f).heightIn(min = 88.dp).background(FwTheme.colors.surface, FwTheme.radius.card)
+                    Modifier.weight(1f).heightIn(min = 88.dp).background(FwTheme.colors.surface2, FwTheme.radius.card)
                         .clickable(role = Role.Button) { onPick(kind) }.padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),

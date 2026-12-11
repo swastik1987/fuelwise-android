@@ -1,6 +1,5 @@
 package app.fuelwise.core.ui.vehicle
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.fuelwise.core.designsystem.icon.FwIcons
@@ -38,7 +36,7 @@ import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.Vehicle
 import app.fuelwise.core.ui.R
 
-/** Pill at the top-left of Home, Logbook and Insights: avatar, vehicle name, chevron (docs/design.md §5). */
+/** Top-left of Home, Logbook and Insights: vehicle icon, name, chevron, with no outline (owner choice 11 Dec 2026). */
 @Composable
 fun VehicleSwitcherPill(vehicle: Vehicle, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = FwTheme.colors
@@ -47,18 +45,17 @@ fun VehicleSwitcherPill(vehicle: Vehicle, onClick: () -> Unit, modifier: Modifie
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = description },
         shape = FwTheme.radius.pill,
-        color = colors.surface,
-        border = colors.cardBorder.takeIf { it != Color.Transparent }?.let { BorderStroke(1.dp, it) },
+        color = Color.Transparent,
     ) {
         Row(
-            Modifier.height(40.dp).padding(start = 8.dp, end = 10.dp),
+            Modifier.height(FwTheme.size.minTouchTarget).padding(end = FwTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            VehicleAvatar(vehicle, size = 24)
+            Icon(painterResource(VehicleLabels.typeIcon(vehicle.type)), null, tint = colors.ink)
             Text(
                 vehicle.name,
-                style = FwTheme.type.label.copy(fontWeight = FontWeight.SemiBold),
+                style = FwTheme.type.h3,
                 color = colors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -172,11 +169,14 @@ private const val AVATAR_ICON_RATIO = 0.62f
 /** Switcher pill while the "All vehicles" aggregate is selected (Logbook, Insights). */
 @Composable
 fun AllVehiclesPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, modifier = modifier, shape = FwTheme.radius.pill, color = FwTheme.colors.surface) {
-        Row(Modifier.height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(onClick = onClick, modifier = modifier, shape = FwTheme.radius.pill, color = Color.Transparent) {
+        Row(
+            Modifier.height(FwTheme.size.minTouchTarget).padding(end = FwTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(R.string.vehicle_switcher_all),
-                style = FwTheme.type.label.copy(fontWeight = FontWeight.SemiBold),
+                style = FwTheme.type.h3,
                 color = FwTheme.colors.ink,
             )
             Icon(painterResource(FwIcons.ExpandMore), null, tint = FwTheme.colors.ink2)

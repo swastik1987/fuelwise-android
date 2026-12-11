@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.fuelwise.core.designsystem.component.FwSparkline
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.insights.InsightsReport
+import app.fuelwise.core.domain.insights.MonthSpend
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.Category
 import app.fuelwise.core.model.Money
@@ -196,6 +199,59 @@ private fun MiniBars(values: List<Double>, color: Color, modifier: Modifier) {
     }
 }
 
+/** Fuel under expenses for the last months, with a legend (owner choice 11 Dec 2026). */
+@Composable
+internal fun SpendBars(months: List<MonthSpend>, modifier: Modifier = Modifier) {
+    val shown = months.takeLast(MINI_BARS)
+    val max = shown.maxOfOrNull { it.total.paise }?.takeIf { it > 0 } ?: return
+    val fuel = FwTheme.colors.badges.chartFuel
+    val expense = FwTheme.colors.badges.chartExpense
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs)) {
+            shown.forEach { month ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.fillMaxWidth().height(FwTheme.size.chartPreview),
+                        verticalArrangement = Arrangement.spacedBy(FwTheme.size.routeStroke, Alignment.Bottom),
+                    ) {
+                        listOf(month.expenses to expense, month.energy to fuel)
+                            .filter { (amount, _) -> amount.paise > 0 }
+                            .forEach { (amount, color) ->
+                                val share = amount.paise.toFloat() / max
+                                Box(
+                                    Modifier.fillMaxWidth()
+                                        .height((FwTheme.size.chartPreview - FwTheme.size.routeStroke) * share)
+                                        .background(color, FwTheme.radius.bar),
+                                )
+                            }
+                    }
+                    Text(
+                        monthLabel(month.month.monthValue, null),
+                        style = FwTheme.type.micro,
+                        color = FwTheme.colors.ink2,
+                        modifier = Modifier.padding(top = FwTheme.spacing.xxs),
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.m)) {
+            Legend(fuel, stringResource(R.string.chart_fuel))
+            Legend(expense, stringResource(R.string.chart_expenses))
+        }
+    }
+}
+
+@Composable
+private fun Legend(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xxs),
+    ) {
+        Box(Modifier.size(FwTheme.spacing.xs).background(color, FwTheme.radius.pill))
+        Text(label, style = FwTheme.type.caption, color = FwTheme.colors.ink2)
+    }
+}
+
 /** Full chart on the detail screen. */
 @Composable
 @Suppress("SpreadOperator") // Vico takes layers as varargs; the array is two items at most.
@@ -271,8 +327,12 @@ internal fun ChartView(
     val barShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
     val columns = rememberColumnCartesianLayer(
         columnProvider = ColumnCartesianLayer.ColumnProvider.series(
-            rememberLineComponent(Fill(if (kind == ChartKind.Mileage) energy else colors.ink), 10.dp, barShape),
-            rememberLineComponent(Fill(colors.ink3), 10.dp, barShape),
+            rememberLineComponent(
+                Fill(if (kind == ChartKind.Mileage) energy else colors.badges.chartFuel),
+                10.dp,
+                barShape,
+            ),
+            rememberLineComponent(Fill(colors.badges.chartExpense), 10.dp, barShape),
         ),
         mergeMode = { ColumnCartesianLayer.MergeMode.Stacked },
         rangeProvider = range,

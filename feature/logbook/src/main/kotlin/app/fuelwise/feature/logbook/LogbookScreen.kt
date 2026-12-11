@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -293,10 +292,16 @@ private fun FilterRow(chrome: LogbookChrome, actions: LogbookActions) {
             },
             count > 0,
             { sheetOpen = true },
+            icon = FwIcons.Tune,
         )
         FwFilterChip(stringResource(R.string.logbook_filter_all), chrome.kinds.isEmpty(), actions.onClearKinds)
         LogbookKind.entries.forEach { kind ->
-            FwFilterChip(stringResource(kindLabel(kind)), kind in chrome.kinds, { actions.onToggleKind(kind) })
+            FwFilterChip(
+                stringResource(kindLabel(kind)),
+                kind in chrome.kinds,
+                { actions.onToggleKind(kind) },
+                icon = kindIcon(kind),
+            )
         }
     }
     if (sheetOpen) {
@@ -432,16 +437,15 @@ private fun MonthHeader(
         )
         total?.let { Text(IndianNumberFormat.rupeesWhole(it), style = FwTheme.type.label, color = FwTheme.colors.ink2) }
         Box(Modifier.weight(1f))
-        summary?.let { s ->
-            Text(
-                monthSummaryText(s, chrome),
-                style = FwTheme.type.caption,
-                color = FwTheme.colors.ink2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        summary?.let { MonthSummaryLabel(it, chrome) }
     }
+}
+
+private fun kindIcon(kind: LogbookKind): Int = when (kind) {
+    LogbookKind.Fuel -> FwIcons.Fuel
+    LogbookKind.Charge -> FwIcons.Bolt
+    LogbookKind.Expense -> FwIcons.Cash
+    LogbookKind.Toll -> FwIcons.Toll
 }
 
 private fun kindLabel(kind: LogbookKind): Int = when (kind) {

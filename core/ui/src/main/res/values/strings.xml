@@ -79,8 +79,7 @@
     <string name="logbook_charge">Charge</string>
     <string name="logbook_toll">Toll</string>
     <!-- Logbook entry card (design 23 Nov 2026). -->
-    <string name="card_vs_avg_up">▲ %1$d%% vs avg</string>
-    <string name="card_vs_avg_down">▼ %1$d%% vs avg</string>
+    <string name="card_vs_avg">%1$d%% vs avg</string>
     <string name="card_at_avg">at your avg</string>
     <string name="card_cd_above">%1$d%% above your average</string>
     <string name="card_cd_below">%1$d%% below your average</string>

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -239,11 +240,14 @@ class LogbookScreensTest {
 
     @Test fun aCardReadsAsOneSentenceWithWordsForTheArrows() {
         compose.setContent { FuelwiseTheme { Cards() } }
+        // The fuel type is an icon on screen, so TalkBack says it; and the card can still be opened.
+        compose.onNodeWithText("Diesel", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Diesel, Laghumamma", substring = true).assertHasClickAction()
         compose.onNodeWithContentDescription("34% below your average", substring = true).assertExists()
         compose.onNodeWithContentDescription("+3,942 km, 264 days ago", substring = true).assertExists()
         compose.onNodeWithContentDescription("Not logged, tap to add", substring = true).assertExists()
         compose.onNodeWithContentDescription("First log, none earlier", substring = true).assertExists()
-        compose.onNodeWithText("▼ 34% vs avg").assertDoesNotExist() // Merged into the card's description.
+        compose.onNodeWithText("34% vs avg").assertDoesNotExist() // Merged into the card's description.
     }
 
     @Composable

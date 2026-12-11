@@ -27,12 +27,16 @@
     <string name="home_driven">चली दूरी</string>
     <string name="home_driven_est">चली दूरी (अनुमान)</string>
     <string name="home_km">km</string>
-    <string name="home_km_value">%1$s km</string>
+    <plurals name="home_trip_count">
+        <item quantity="one">%1$d यात्रा</item>
+        <item quantity="other">%1$d यात्राएँ</item>
+    </plurals>
+    <!-- What fill-ups cost this month, under the estimated spend. -->
+    <string name="home_paid">%1$s चुकाए</string>
+    <string name="home_range_since">%1$s के फ़िल से</string>
     <string name="home_paid_at_pump">पंप पर भुगतान %1$s</string>
     <string name="home_prices_today">आज की ईंधन कीमतें</string>
     <string name="home_prices_empty">%1$s · आज की कीमतें जोड़ें</string>
-    <string name="home_trips">यात्राएँ</string>
-    <string name="home_last_fill">पिछली बार फ़्यूल</string>
     <string name="home_range_left">लगभग %1$s km बाकी (अनुमान)</string>
     <string name="home_insight">सुझाव</string>
     <string name="home_insight_mileage_drop">पिछली 2 टंकियों में माइलेज %1$d%% घटा है। टायर का प्रेशर जाँचें: यही सबसे आम वजह होती है।</string>

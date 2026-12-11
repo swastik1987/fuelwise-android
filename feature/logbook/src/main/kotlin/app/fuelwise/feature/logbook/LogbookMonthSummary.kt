@@ -1,8 +1,22 @@
 package app.fuelwise.feature.logbook
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import app.fuelwise.core.designsystem.icon.FwIcons
+import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.entry.MonthSummary
 import app.fuelwise.core.ui.entry.categoryName
 import app.fuelwise.core.ui.format.IndianNumberFormat
@@ -49,6 +63,45 @@ internal fun monthSummaryText(summary: MonthSummary, chrome: LogbookChrome): Str
             } else {
                 shown
             }
+        }
+    }
+}
+
+/**
+ * The summary as it's drawn: the All counts as icons with numbers (owner choice 11 Dec 2026), read out in words; the
+ * other filters as text.
+ */
+@Composable
+internal fun MonthSummaryLabel(summary: MonthSummary, chrome: LogbookChrome) {
+    val text = monthSummaryText(summary, chrome)
+    if (summary !is MonthSummary.Counts) {
+        Text(
+            text,
+            style = FwTheme.type.caption,
+            color = FwTheme.colors.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        return
+    }
+    Row(
+        Modifier.clearAndSetSemantics { contentDescription = text },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xxs),
+    ) {
+        listOf(
+            FwIcons.Fuel to summary.fills,
+            FwIcons.Bolt to summary.charges,
+            FwIcons.Cash to summary.expenses,
+            FwIcons.Toll to summary.tolls,
+        ).filter { (_, count) -> count > 0 }.forEach { (icon, count) ->
+            Icon(painterResource(icon), null, Modifier.size(FwTheme.size.iconSmall), FwTheme.colors.ink2)
+            Text(
+                count.toString(),
+                style = FwTheme.type.caption,
+                color = FwTheme.colors.ink2,
+                modifier = Modifier.padding(end = FwTheme.spacing.xxs),
+            )
         }
     }
 }

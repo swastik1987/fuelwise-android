@@ -159,4 +159,16 @@ object FwIcons {
     @DrawableRes val ListView = R.drawable.fw_ic_format_list_bulleted
 
     @DrawableRes val Download = R.drawable.fw_ic_download
+
+    @DrawableRes val TrendUp = R.drawable.fw_ic_trending_up
+
+    @DrawableRes val TrendDown = R.drawable.fw_ic_trending_down
+
+    @DrawableRes val Drop = R.drawable.fw_ic_water_drop
+
+    @DrawableRes val Road = R.drawable.fw_ic_road
+
+    @DrawableRes val Flame = R.drawable.fw_ic_flame
+
+    @DrawableRes val Tune = R.drawable.fw_ic_tune
 }

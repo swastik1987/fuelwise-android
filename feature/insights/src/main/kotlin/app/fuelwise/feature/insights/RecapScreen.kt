@@ -159,7 +159,7 @@ private fun PosterBody(recap: Recap, vehicleName: String?, units: DisplayUnits) 
     val ink = FwTheme.colors.ink
     val stripe = recap.energyType?.let { VehicleLabels.energyColor(it) } ?: FwTheme.colors.accent
     Row(
-        Modifier.fillMaxWidth().aspectRatio(POSTER_RATIO).clip(FwTheme.radius.card).background(FwTheme.colors.surface),
+        Modifier.fillMaxWidth().aspectRatio(POSTER_RATIO).clip(FwTheme.radius.card).background(FwTheme.colors.surface2),
     ) {
         Box(Modifier.width(10.dp).fillMaxHeight().background(stripe))
         Column(Modifier.padding(24.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {

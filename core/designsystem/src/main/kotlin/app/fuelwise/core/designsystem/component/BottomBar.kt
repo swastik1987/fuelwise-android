@@ -36,7 +36,7 @@ data class FwNavItem(val label: String, val icon: Int, val selectedIcon: Int)
 
 /**
  * Bottom navigation: two tabs, the raised "+" FAB, two tabs. Labels are always visible.
- * Active = filled icon + ink label; inactive = outline icon + ink-3 label.
+ * Active = filled icon and label in accent; inactive = outline icon and label in ink-2.
  */
 @Composable
 fun FwBottomBar(
@@ -73,7 +73,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavTab(
     onClick: () -> Unit,
 ) {
     val colors = FwTheme.colors
-    val tint = if (selected) colors.ink else colors.ink3
+    val tint = if (selected) colors.accent else colors.ink2
     Column(
         modifier = Modifier
             .weight(1f)

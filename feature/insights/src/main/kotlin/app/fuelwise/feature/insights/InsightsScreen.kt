@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,13 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.designsystem.component.Delta
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwEmptyState
+import app.fuelwise.core.designsystem.component.FwEntryTile
 import app.fuelwise.core.designsystem.component.FwFilterChip
-import app.fuelwise.core.designsystem.component.FwHeroMetric
+import app.fuelwise.core.designsystem.component.FwHeroCard
+import app.fuelwise.core.designsystem.component.FwIconBadge
 import app.fuelwise.core.designsystem.component.FwInfoSheet
-import app.fuelwise.core.designsystem.component.FwMetricTile
-import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwProgressBar
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
@@ -47,7 +47,6 @@ import app.fuelwise.core.domain.insights.CustomRange
 import app.fuelwise.core.domain.insights.InsightCard
 import app.fuelwise.core.domain.insights.InsightPeriod
 import app.fuelwise.core.domain.insights.InsightsReport
-import app.fuelwise.core.domain.insights.ProInsight
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.QuantityUnit
 import app.fuelwise.core.ui.entry.EntryDateRangePicker
@@ -103,7 +102,7 @@ internal fun InsightsScreen(
 @Composable
 internal fun InsightsContent(state: InsightsSnapshot?, actions: InsightsActions) {
     var switcherOpen by rememberSaveable { mutableStateOf(false) }
-    var info by rememberSaveable { mutableStateOf<String?>(null) }
+    var info by rememberSaveable { mutableStateOf(false) }
     var pickingRange by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(FwTheme.colors.bg)) {
         if (state == null) return@Column
@@ -146,7 +145,7 @@ internal fun InsightsContent(state: InsightsSnapshot?, actions: InsightsActions)
                 )
             }
         } else {
-            Overview(state, report, actions) { info = it }
+            Overview(state, report, actions) { info = true }
         }
     }
     if (pickingRange && state != null) {
@@ -173,115 +172,46 @@ internal fun InsightsContent(state: InsightsSnapshot?, actions: InsightsActions)
             showAllVehicles = state.vehicles.size > 1,
         )
     }
-    info?.let { which ->
-        val (title, body) = when (which) {
-            INFO_COST_PER_KM -> R.string.insights_info_cpk_title to R.string.insights_info_cpk_body
-            else -> R.string.insights_info_tiles_title to R.string.insights_info_tiles_body
-        }
-        FwInfoSheet(stringResource(title), listOf(stringResource(body)), onDismiss = { info = null })
+    if (info) {
+        FwInfoSheet(
+            stringResource(R.string.insights_info_cpk_title),
+            listOf(stringResource(R.string.insights_info_cpk_body), stringResource(R.string.insights_info_tiles_body)),
+            onDismiss = { info = false },
+        )
     }
 }
 
 @Composable
-private fun Overview(
-    state: InsightsSnapshot,
-    report: InsightsReport,
-    actions: InsightsActions,
-    onInfo: (String) -> Unit,
-) {
-    val m = report.metrics
+private fun Overview(state: InsightsSnapshot, report: InsightsReport, actions: InsightsActions, onInfo: () -> Unit) {
     val quantity = report.energyType?.canonicalUnit ?: QuantityUnit.LITRE
     Column(
         Modifier.verticalScroll(
             rememberScrollState(),
         ).padding(horizontal = FwTheme.spacing.gutter, vertical = FwTheme.spacing.m),
-        verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(FwTheme.spacing.m),
     ) {
-        FwHeroMetric(
-            overline = stringResource(R.string.insights_hero_overline, periodLabel(state)),
-            value = m.costPerKm?.let { IndianNumberFormat.rupees(it) } ?: "—",
-            unit = stringResource(R.string.insights_per_km),
-            delta = report.costPerKmChange?.let { costDelta(it) },
-            onInfoClick = { onInfo(INFO_COST_PER_KM) },
-            infoContentDescription = stringResource(R.string.insights_info_cpk_title),
-            valueStyle = FwTheme.type.display,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FwMetricTile(
-                    overline = stringResource(R.string.insights_total_spent),
-                    value = IndianNumberFormat.rupeesWhole(m.totalSpend),
-                    // Total spent counts fuel used (PRD F-03.5); what the fill-ups actually cost shows under it.
-                    caption = listOfNotNull(
-                        m.paidEnergy.takeIf { m.energyEstimated }
-                            ?.let {
-                                stringResource(R.string.insights_paid_at_pump, IndianNumberFormat.rupeesWhole(it))
-                            },
-                        m.excludedExpenses.takeIf { it.paise > 0 }
-                            ?.let { stringResource(R.string.insights_excluded, IndianNumberFormat.rupeesWhole(it)) },
-                    ).joinToString(" · ").ifEmpty { null },
-                    modifier = Modifier.weight(1f),
-                )
-                FwMetricTile(
-                    overline = stringResource(R.string.insights_distance),
-                    value = m.distance?.let {
-                        IndianNumberFormat.decimal(state.units.distance.fromKm(it.km), 0)
-                    } ?: "—",
-                    unit = stringResource(UnitFormat.distance(state.units.distance)),
-                    caption = m.distance?.takeIf {
-                        it.isEstimated
-                    }?.let { stringResource(R.string.insights_estimated) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (report.energyType != null) {
-                    FwMetricTile(
-                        overline = stringResource(R.string.insights_avg_mileage),
-                        value = efficiencyValue(report.average?.kmPerUnit, quantity, state.units),
-                        unit = efficiencyUnit(quantity, state.units),
-                        caption = report.best?.let {
-                            stringResource(
-                                R.string.insights_best,
-                                efficiencyValue(it.kmPerUnit, quantity, state.units),
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    FwMetricTile(
-                        overline = stringResource(R.string.insights_fill_ups),
-                        value = report.fillCount.toString(),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                FwMetricTile(
-                    overline = stringResource(R.string.insights_cost_per_day),
-                    value = IndianNumberFormat.rupeesWhole(m.costPerDay),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = { onInfo(INFO_TILES) }) {
-                    Icon(
-                        painterResource(FwIcons.Info),
-                        stringResource(R.string.insights_info_tiles_title),
-                        tint = FwTheme.colors.ink2,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+        Hero(state, report, quantity, onInfo)
+        MonthlySpendCard(report) {
+            actions.onOpenChart(ChartKind.MonthlySpend, state.period, state.allVehicles, state.custom)
+        }
+        val (soon, cards) = report.cards.partition { it is InsightCard.ComingSoon }
+        cards.forEach { InsightCardView(it, quantity, state.units) }
+        // R1 has no billing (PRD D15): no lock, no price, nothing that leads to a purchase.
+        if (soon.isNotEmpty()) {
+            Text(
+                stringResource(R.string.insights_more_soon),
+                style = FwTheme.type.bodyS,
+                color = FwTheme.colors.ink2,
+            )
         }
         report.ownership?.let { OwnershipCard(it, actions.onOwnershipYears) }
-        if (report.cards.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FwOverline(stringResource(R.string.insights_cards))
-                report.cards.forEach { InsightCardView(it, quantity, state.units) }
-            }
-        }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FwOverline(stringResource(R.string.insights_charts))
-            ChartKind.entries.filter { !it.needsOneVehicle || report.energyType != null }.forEach { kind ->
+            FwSectionHeader(stringResource(R.string.insights_charts))
+            // Monthly spend has its own card above.
+            val charts = ChartKind.entries.filter {
+                it != ChartKind.MonthlySpend && (!it.needsOneVehicle || report.energyType != null)
+            }
+            charts.forEach { kind ->
                 FwCard(onClick = {
                     actions.onOpenChart(kind, state.period, state.allVehicles, state.custom)
                 }, contentPadding = PaddingValues(16.dp)) {
@@ -307,55 +237,146 @@ private fun Overview(
     }
 }
 
+/** Cost per km in indigo, with what it's made of (owner choice 11 Dec 2026). */
+@Composable
+private fun Hero(state: InsightsSnapshot, report: InsightsReport, quantity: QuantityUnit, onInfo: () -> Unit) {
+    val m = report.metrics
+    FwHeroCard(
+        title = stringResource(R.string.insights_hero_overline, periodLabel(state)),
+        value = m.costPerKm?.let { IndianNumberFormat.rupees(it) } ?: "—",
+        unit = stringResource(R.string.insights_per_km),
+        delta = report.costPerKmChange?.let { costDelta(it) },
+        tiles = heroTiles(state, report, quantity),
+        hero = FwTheme.colors.heroAlt,
+        infoContentDescription = stringResource(R.string.insights_info_cpk_title),
+        onInfo = onInfo,
+        // Total spent counts fuel used (PRD F-03.5); what the fill-ups actually cost, and what ₹/km leaves out.
+        footnote = listOfNotNull(
+            m.paidEnergy.takeIf { m.energyEstimated }
+                ?.let { stringResource(R.string.insights_paid_at_pump, IndianNumberFormat.rupeesWhole(it)) },
+            m.excludedExpenses.takeIf { it.paise > 0 }
+                ?.let { stringResource(R.string.insights_excluded, IndianNumberFormat.rupeesWhole(it)) },
+        ).joinToString(" · ").ifEmpty { null },
+    )
+}
+
+@Composable
+private fun heroTiles(state: InsightsSnapshot, report: InsightsReport, quantity: QuantityUnit): List<FwEntryTile> {
+    val m = report.metrics
+    val tints = FwTheme.colors.tints
+    val spent = IndianNumberFormat.rupeesWhole(m.totalSpend)
+    val perDay = stringResource(R.string.insights_per_day, IndianNumberFormat.rupeesWhole(m.costPerDay))
+    val km = m.distance?.let { IndianNumberFormat.decimal(state.units.distance.fromKm(it.km), 0) } ?: "—"
+    val distanceUnit = stringResource(UnitFormat.distance(state.units.distance))
+    val distanceLabel = stringResource(R.string.insights_distance)
+    val third = if (report.energyType != null) {
+        val label = stringResource(R.string.insights_avg_mileage)
+        val value = efficiencyValue(report.average?.kmPerUnit, quantity, state.units)
+        val unit = efficiencyUnit(quantity, state.units)
+        val best = report.best?.let {
+            stringResource(R.string.insights_best, efficiencyValue(it.kmPerUnit, quantity, state.units))
+        }
+        FwEntryTile(
+            value,
+            unit,
+            best ?: label,
+            FwIcons.Speed,
+            tints.mileage,
+            description = listOfNotNull(label, "$value $unit", best).joinToString(", "),
+        )
+    } else {
+        FwEntryTile(
+            report.fillCount.toString(),
+            caption = stringResource(R.string.insights_fill_ups),
+            captionIcon = FwIcons.Fuel,
+            tint = tints.fuel,
+        )
+    }
+    return listOf(
+        FwEntryTile(
+            spent,
+            caption = perDay,
+            captionIcon = FwIcons.Cash,
+            tint = tints.money,
+            description = listOf(stringResource(R.string.insights_total_spent), spent, perDay).joinToString(", "),
+        ),
+        FwEntryTile(
+            km,
+            distanceUnit,
+            if (m.distance?.isEstimated == true) stringResource(R.string.insights_estimated) else distanceLabel,
+            FwIcons.Road,
+            tints.distance,
+            description = "$distanceLabel, $km $distanceUnit",
+        ),
+        third,
+    )
+}
+
+/** Fuel and expenses per month, stacked; opens the full chart. */
+@Composable
+private fun MonthlySpendCard(report: InsightsReport, onOpen: () -> Unit) {
+    val latest = report.monthlySpend.lastOrNull() ?: return
+    FwCard(onClick = onOpen, contentPadding = PaddingValues(FwTheme.spacing.m)) {
+        CardHeader(
+            FwBadge(FwIcons.Insights, FwTheme.colors.badges.insight),
+            stringResource(R.string.chart_monthly_spend),
+            IndianNumberFormat.rupeesWhole(latest.total),
+        )
+        SpendBars(report.monthlySpend, Modifier.padding(top = FwTheme.spacing.m))
+    }
+}
+
+/** Icon, title and an optional figure, like an entry card's header. */
+@Composable
+private fun CardHeader(badge: FwBadge, title: String, figure: String? = null) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.xs),
+    ) {
+        FwIconBadge(badge)
+        Text(title, style = FwTheme.type.label, color = FwTheme.colors.ink, modifier = Modifier.weight(1f))
+        figure?.let { Text(it, style = FwTheme.type.amount, color = FwTheme.colors.ink) }
+    }
+}
+
 @Composable
 private fun InsightCardView(card: InsightCard, quantity: QuantityUnit, units: DisplayUnits) {
-    FwCard(contentPadding = PaddingValues(16.dp)) {
-        when (card) {
-            is InsightCard.MileageDrop -> {
-                FwOverline(stringResource(R.string.card_mileage_drop_title))
-                Body(stringResource(R.string.card_mileage_drop_body, percent(card.fraction)))
-            }
-
-            is InsightCard.RealVsClaimed -> {
-                FwOverline(stringResource(R.string.card_real_vs_claimed_title))
-                Body(
-                    stringResource(
-                        R.string.card_real_vs_claimed_body,
-                        percent(card.ratio),
-                        efficiencyText(card.actualKmPerUnit, quantity, units),
-                        efficiencyText(card.claimedKmPerUnit, quantity, units),
-                    ),
-                )
-            }
-
-            // R1 has no billing (PRD D15): no lock, no price, nothing that leads to a purchase.
-            is InsightCard.ComingSoon -> {
-                FwOverline(stringResource(card.kind.title))
-                Text(
-                    stringResource(R.string.card_coming_soon),
-                    style = FwTheme.type.caption,
-                    color = FwTheme.colors.ink2,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+    val badges = FwTheme.colors.badges
+    when (card) {
+        is InsightCard.MileageDrop -> FwCard(contentPadding = PaddingValues(FwTheme.spacing.m)) {
+            CardHeader(FwBadge(FwIcons.TrendDown, badges.fuel), stringResource(R.string.card_mileage_drop_title))
+            Body(stringResource(R.string.card_mileage_drop_body, percent(card.fraction)))
         }
+
+        is InsightCard.RealVsClaimed -> FwCard(contentPadding = PaddingValues(FwTheme.spacing.m)) {
+            CardHeader(
+                FwBadge(FwIcons.Verified, badges.personal),
+                stringResource(R.string.card_real_vs_claimed_title),
+                stringResource(R.string.card_percent, percent(card.ratio)),
+            )
+            FwProgressBar(card.ratio.toFloat(), badges.personal, Modifier.padding(top = FwTheme.spacing.s))
+            Body(
+                stringResource(
+                    R.string.card_real_vs_claimed_body,
+                    efficiencyText(card.actualKmPerUnit, quantity, units),
+                    efficiencyText(card.claimedKmPerUnit, quantity, units),
+                ),
+            )
+        }
+
+        is InsightCard.ComingSoon -> Unit
     }
 }
 
 @Composable
 private fun Body(text: String) {
-    Text(text, style = FwTheme.type.body, color = FwTheme.colors.ink, modifier = Modifier.padding(top = 6.dp))
+    Text(
+        text,
+        style = FwTheme.type.bodyS,
+        color = FwTheme.colors.ink2,
+        modifier = Modifier.padding(top = FwTheme.spacing.xs),
+    )
 }
-
-private val ProInsight.title: Int
-    get() = when (this) {
-        ProInsight.FuelGrade -> R.string.card_pro_fuel_grade
-        ProInsight.CngSaving -> R.string.card_pro_cng
-        ProInsight.EvVsPetrol -> R.string.card_pro_ev_vs_petrol
-        ProInsight.HomeVsPublic -> R.string.card_pro_home_public
-        ProInsight.Forecast -> R.string.card_pro_forecast
-        ProInsight.CompareVehicles -> R.string.card_pro_compare
-    }
 
 @Composable
 private fun costDelta(change: Double): Delta {
@@ -375,8 +396,6 @@ private fun costDelta(change: Double): Delta {
 private fun percent(fraction: Double): Int = (fraction * PERCENT).roundToInt()
 
 private const val PERCENT = 100
-private const val INFO_COST_PER_KM = "cpk"
-private const val INFO_TILES = "tiles"
 
 /** The period as shown in headings: "3M", or "1 Aug – 30 Sep" for a picked range. */
 @Composable

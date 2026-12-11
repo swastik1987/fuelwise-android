@@ -73,7 +73,7 @@ class HomeScreensTest {
         )
         compose.setContent { FuelwiseTheme { HomeContent(ready(SampleEntries.safariRefuels), linked, {}, {}) } }
         compose.onNodeWithText("Start trip").assertDoesNotExist()
-        compose.onNodeWithText("Trips").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("trip", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("October · so far", ignoreCase = true).performClick()
         assertThat(taps).containsExactly("trips 2026-10", "insights null").inOrder()
     }

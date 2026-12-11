@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -148,7 +150,7 @@ fun FwOverline(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(), style = FwTheme.type.overline, color = FwTheme.colors.ink2, modifier = modifier)
 }
 
-/** Section header: overline on the left, optional text action on the right ("See all"). */
+/** Section header: a sentence-case title on the left, optional text action on the right ("See all"). */
 @Composable
 fun FwSectionHeader(
     title: String,
@@ -157,7 +159,12 @@ fun FwSectionHeader(
     onAction: (() -> Unit)? = null,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        FwOverline(title, Modifier.weight(1f))
+        Text(
+            title,
+            style = FwTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
+            color = FwTheme.colors.ink,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
         if (actionLabel != null && onAction != null) FwTextButton(actionLabel, onAction)
     }
 }

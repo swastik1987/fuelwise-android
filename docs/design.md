@@ -52,20 +52,22 @@ Functional source of truth: `PRD.md` (feature IDs `F-xx` referenced below).
 
 ### 4.1 Colour
 
+**One colour per kind of figure** (owner choice 11 Dec 2026), used in every tile: mileage, speed and time violet; fuel amber; distance blue; money pink. Green and red only ever mean mileage above or below average. Tokens: `FwTheme.colors.tints`; solid icon badges `badges`; hero cards `hero` (saffron, Home) and `heroAlt` (indigo, Insights). Each has a dark version.
+
 **Light theme**
 
 | Token | Hex | Use |
 |---|---|---|
-| `bg` | `#F5F4F0` | App background (warm paper) |
+| `bg` | `#FFFFFF` | App background (white, owner choice 11 Dec 2026) |
 | `surface` | `#FFFFFF` | Cards, sheets |
-| `surface-2` | `#EEEDE8` | Inputs, chips, pressed states |
-| `ink` | `#121212` | Primary text, hero numbers |
-| `ink-2` | `#5C5C58` | Secondary text |
-| `ink-3` | `#8E8E88` | Tertiary text, placeholders, axis labels |
-| `line` | `#E4E2DC` | Hairline borders and dividers (1 dp) |
-| `accent` | `#FF5B1F` | Primary actions, FAB, active nav, key highlights ("Ignition orange") |
+| `surface-2` | `#F5F5F7` | Inputs, chips, pressed states |
+| `ink` | `#17181C` | Primary text, hero numbers |
+| `ink-2` | `#5B5F68` | Secondary text |
+| `ink-3` | `#8A8E97` | Tertiary text, placeholders, axis labels |
+| `line` | `#EAEAED` | Hairline borders and dividers (1 dp) |
+| `accent` | `#CC4A0A` | Primary actions, FAB, active nav, key highlights (deep saffron; white text passes AA) |
 | `on-accent` | `#FFFFFF` | Text on accent |
-| `accent-soft` | `#FFE7DC` | Accent tints, selected chips |
+| `accent-soft` | `#FDE8DB` | Accent tints |
 | `positive` | `#1F9D55` | Improvements (better efficiency, lower cost) |
 | `warning` | `#E8A317` | Due soon |
 | `negative` | `#D93025` | Overdue, errors, worse metrics |
@@ -81,7 +83,7 @@ Functional source of truth: `PRD.md` (feature IDs `F-xx` referenced below).
 | `ink-2` | `#A6A5A0` |
 | `ink-3` | `#6E6D69` |
 | `line` | `#2A2A2E` |
-| `accent` | `#FF6A33` |
+| `accent` | `#FF8A4C` |
 | `accent-soft` | `#3A1E14` |
 | `positive` | `#3CCB7F` |
 | `warning` | `#F2B84B` |
@@ -161,7 +163,7 @@ Design each component in light and dark, with its states.
 | **Hero metric** | Overline label → `display-xl` number + unit suffix → delta chip (▲/▼ %, positive/negative) → "i" button. Tap "i" opens a formula sheet. |
 | **Metric tile** | Square-ish card (min 156 dp wide), overline, `h2` number, caption line. Used in 2-up grids. |
 | **Delta chip** | Pill, `caption` weight 500, arrow glyph + %, tinted background at 12% of positive/negative. |
-| **Vehicle switcher** | Pill at top-left: vehicle photo (24 dp circle) + name + chevron. Opens a sheet listing vehicles, with "All vehicles" at the top. |
+| **Vehicle switcher** | Top-left, no outline: vehicle icon + name (`h3`) + chevron. Opens a sheet listing vehicles, with "All vehicles" at the top. |
 | **Entry row** | 64 dp tall. Left: 40 dp rounded-square icon tile tinted with the energy/category colour at 14%. Middle: title (`body`, e.g. "Petrol · 32.4 L") and meta (`body-s` `ink-3`, e.g. "Shell, HSR Layout · 42,318 km"). Right: amount (`body` 600, tnum) and efficiency chip if present. |
 | **Section header** | `overline` + optional right-aligned text link ("See all"). |
 | **Numeric keypad** | Custom in-sheet keypad (3×4: digits, ".", backspace). Keys 64 dp tall, `h2` digits, `surface-2` keys on `surface`. Above it: a "Next field" pill and the field-focus indicator. The system keyboard is never shown for numeric entry. |
@@ -173,7 +175,7 @@ Design each component in light and dark, with its states.
 | **Secondary button** | `surface-2` fill, `ink` text. |
 | **Text button** | `ink` with underline on press only. |
 | **FAB** | 64 dp rounded square, accent, "+" glyph, sitting in a notch in the centre of the bottom nav. Long-press opens a radial/arc quick menu: Fuel · Charge · Expense · Toll · Trip · Scan. |
-| **Bottom navigation** | 5 slots: Home · Logbook · [FAB] · Insights · Trips (Trips replaced Garage, 12 Nov 2026; Garage opens from the Home top bar). Labels always visible, `caption`. Active = filled icon + `ink` label; inactive = outline icon + `ink-3`. |
+| **Bottom navigation** | 5 slots: Home · Logbook · [FAB] · Insights · Trips (Trips replaced Garage, 12 Nov 2026; Garage opens from the Home top bar). Labels always visible, `caption`. Active = filled icon and label in `accent`; inactive = outline in `ink-2`. |
 | **Chips (filters)** | 36 dp, fully rounded, `surface-2`; selected = `accent-soft` bg + accent text. |
 | **Reminder pill** | Status dot (warning/negative/positive) + title + "in 12 days" / "overdue 3 days" / "in ~420 km". |
 | **Document card** | Credit-card proportion (1.586:1), document type overline, number in Geist Mono, expiry with status colour, small vehicle tag. Light paper texture at 3% (optional). |
@@ -248,16 +250,13 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - **Top bar:** vehicle switcher (left); tracking status pill if automatic trips are on; privacy-blur eye toggle and bell (right; bell shows due items).
 - **Month cards** (full-width pager; owner decision 12 Nov 2026, replaces the hero, the metric tiles and the "Start trip" tile):
   - One card per month: this month first ("NOVEMBER · SO FAR"), then swipe for each earlier month with data, back to the first entry or trip. Page dots below (accent = current; a sliding window of 7 at most).
-  - Card: overline + "i", `display-xl` "₹4.82" + "/km", delta chip "▼ 6% vs Oct".
-  - Four stats on `surface-2` (2 × 2):
-    - Mileage: tanks closed that month. Without one, the last tank, shown as "Mileage (est.) · from your last tank".
-    - Driven: km.
-    - Trips: count, with km as the caption. Tapping it opens Trips filtered to that month.
-    - Spent: fuel used + expenses, with "Paid at the pump ₹X" when fuel used is an estimate.
+  - Card: the saffron hero (11 Dec 2026): month + "i", `display` "₹4.82" + "/km", trend icon "6% vs Oct", then three tiles:
+    - Mileage: tanks closed that month. Without one, the last tank, shown as "Mileage (est.)".
+    - Driven: km ("~" when estimated) over the trip count. Tapping it opens Trips filtered to that month.
+    - Spent: fuel used + expenses ("~" when estimated) over "₹X paid" at the pump.
   - Tapping the card opens Insights on that month (this month: the default Month period).
   - Starting a GPS trip lives on the Trips tab.
-- **"Last fill-up" card:** date, qty, ₹, efficiency chip, station; tap to open.
-- **Range & next fill** (if the last fill was full): "~310 km left (est.)" with a slim horizontal gauge.
+- **Range left:** "~310 km left (est.)", "since 14 Oct fill-up" and a slim green bar, straight on the page. The last fill-up itself is the first Recent card.
 - **Upcoming (max 3 reminder pills):** "PUC renewal · in 12 days", "Service · in ~420 km", "Insurance · in 41 days". "See all".
 - **Fuel prices today** (horizontal strip): "Bengaluru · Petrol ₹102.9 · Diesel ₹88.9 · CNG ₹89.0" with tiny day-change arrows. Tap → Prices.
 - **Insight card** (one at a time, swipeable): e.g., "Your mileage dropped 11% over the last 2 tanks. Check tyre pressure — it's the most common cause."
@@ -312,8 +311,9 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - **Top:** vehicle switcher, search icon, list/map toggle.
 - **Filter chips row:** All · Fuel · Charge · Expenses · Tolls · Trips · Date.
 - **Grouped by month:** sticky month header: month and total on the left ("November ₹6,240"), a summary on the right that follows the type filter: All "2 fills · 1 expense" (zero parts left out), Fuel or Charge "62.4 L · 509 km · 8.2 km/L", Expenses or Tolls the category names. Months with nothing matching are dropped; current-year months have no year ("November"), earlier ones do ("July 2025").
+- **Icons (11 Dec 2026):** every card starts with a 30 dp white-on-colour badge: pump, flame (CNG/LPG) or bolt for a fill, the category's icon for an expense, the purpose for a trip. The fuel type isn't written on the card (a vehicle's fuel doesn't change); TalkBack still says it. Tile captions carry a small icon; the All summary shows icons with counts.
 - **Rows: the entry card (23 Nov 2026), one shell, two variants.** Fuel and expense entries share one 88 dp card (radius 16, padding 10/12, 6 gap) so a mixed list stays even; only the slot contents change, and filters never change the card. Header: date ("Mon, 23 Nov", 14/500) · subtitle (12/400, ellipsis), secondary figure (11/400), amount (16/600, never truncated). Three equal tiles (40 dp, radius 10, padding 5/8): value 15/600 + unit 11/400 over a caption 11/400 (tile 1: 11/500).
-  - *Fuel / charge:* subtitle "Diesel · station" ("Diesel" without one); secondary ₹/km = amount ÷ km since the last fill of that tank; tile 1 km/L with "▲/▼ n% vs avg", tinted green at ≥ +10% and red at ≤ −10% of the tank's average, else neutral; fills with no mileage show a grey "Partial", "Baseline" or "Restarted" with "no km/L yet"; tile 2 litres with "₹/L"; tile 3 odometer with "+km" since the last fill.
+  - *Fuel / charge:* subtitle the station; secondary ₹/km = amount ÷ km since the last fill of that tank; tile 1 km/L with "▲/▼ n% vs avg", tinted green at ≥ +10% and red at ≤ −10% of the tank's average, else neutral; fills with no mileage show a grey "Partial", "Baseline" or "Restarted" with "no km/L yet"; tile 2 litres with "₹/L"; tile 3 odometer with "+km" since the last fill.
   - *Expense / toll:* subtitle the category; no secondary; tile 1 category icon and name in its category tint; tile 2 odometer ("Not logged / tap to add" when missing); tile 3 "+km" since the last entry of the same category with "n days ago" ("First log / none earlier" for the first).
   - *Category tints* (never green or red, so a tinted tile can't be read as good or bad mileage): upkeep blue (Service, Repair, Tyres, Wash, Accessories, Extended warranty), battery purple, paperwork and money amber (Purchase, Loan EMI, Insurance, Road tax, Registration, PUC, Fine), grey for Parking, tolls, Other and custom categories. Tokens: `FwTheme.colors.tints`.
   - Home's Recent list uses the same card. TalkBack reads each card as one sentence, with "34% below your average" for the arrows.
@@ -328,9 +328,9 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 
 **14. Insights overview ★**
 - **Period selector** (segmented, scrollable): Month · 3M · 6M · YTD · 12M · All · Custom.
-- **Hero:** "₹/km" for the period with delta.
-- **2×2 metric tiles:** Total spent, Distance, Avg mileage, Cost/day.
-- **Insight cards stack** (free + PRO-badged locked ones show a blurred number with "Unlock with Pro").
+- **Hero:** indigo card (11 Dec 2026): "₹/km" for the period with its change, and three tiles: spent (₹ a day), distance, mileage (best). What was paid at the pump sits under them.
+- **Monthly spend:** bars for up to 6 months, fuel amber and expenses blue; tap → full chart.
+- **Insight cards:** icon badge, title, figure. R1's Pro ones are one line, "More insights coming soon" (PRD D15).
 - **Chart list** (each a card with title + mini preview; tap → detail):
   - Mileage over time
   - Monthly spend

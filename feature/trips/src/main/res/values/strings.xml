@@ -123,8 +123,8 @@
     <string name="trips_map_live">Map of the route so far</string>
     <string name="trips_map_route">Map of the route: %1$s</string>
     <string name="trips_add_odometer">Add odometer reading</string>
-    <string name="trips_odometer_title">Odometer now</string>
-    <string name="trips_odometer_body">Type the reading at the end of this trip. It keeps predictions and service reminders right.</string>
+    <string name="trips_odometer_title">Odometer after this trip</string>
+    <string name="trips_odometer_body">Type the reading at the end of this trip. Your distance on Home and Insights follows it, including drives made without your phone.</string>
     <string name="trips_odometer_hint">About %1$s</string>
     <!-- GPX export (PRD F-07.8) -->
     <string name="trips_export_gpx">Export GPX</string>

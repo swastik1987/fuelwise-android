@@ -18,7 +18,7 @@ class ComputeMilestones @Inject constructor(private val consumption: ComputeCons
     operator fun invoke(history: VehicleHistory): List<Milestone> {
         val vehicle = history.vehicle
         val id = vehicle.id
-        val entryReadings = odometerReadings(vehicle, history.refuels, history.expenses).drop(1)
+        val entryReadings = odometerReadings(vehicle, history.refuels, history.expenses, history.trips).drop(1)
         val logged = if (entryReadings.isEmpty()) {
             0.0
         } else {

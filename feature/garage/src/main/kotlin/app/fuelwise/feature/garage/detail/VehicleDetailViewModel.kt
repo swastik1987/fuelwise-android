@@ -5,7 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import app.fuelwise.core.data.repository.EntryRepository
+import app.fuelwise.core.data.repository.TripRepository
 import app.fuelwise.core.data.repository.VehicleRepository
+import app.fuelwise.core.domain.entry.latestOdometerKm
 import app.fuelwise.core.model.Vehicle
 import app.fuelwise.feature.garage.VehicleDetailRoute
 import app.fuelwise.feature.garage.photo.VehiclePhotoLoader
@@ -24,14 +27,22 @@ sealed interface VehicleDetailUiState {
     /** The vehicle was deleted (here or elsewhere) while the screen was open. */
     data object Gone : VehicleDetailUiState
 
-    /** [photo] is the header photo (design.md screen 22), when the vehicle has one. */
-    data class Ready(val vehicle: Vehicle, val photo: ImageBitmap? = null) : VehicleDetailUiState
+    /**
+     * [odometerKm] is the reading last typed; [photo] the header photo (design.md screen 22), when the vehicle has one.
+     */
+    data class Ready(
+        val vehicle: Vehicle,
+        val odometerKm: Double = vehicle.startOdometerKm,
+        val photo: ImageBitmap? = null,
+    ) : VehicleDetailUiState
 }
 
 @HiltViewModel
 class VehicleDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val vehicles: VehicleRepository,
+    entries: EntryRepository,
+    trips: TripRepository,
     photos: VehiclePhotoLoader,
 ) : ViewModel() {
     private val vehicleId = savedStateHandle.toRoute<VehicleDetailRoute>().vehicleId
@@ -39,7 +50,16 @@ class VehicleDetailViewModel @Inject constructor(
     val uiState: StateFlow<VehicleDetailUiState> = combine(
         vehicles.observeVehicle(vehicleId),
         photos.observe(HEADER_PX).onStart { emit(emptyMap()) },
-    ) { v, byVehicle -> if (v == null) VehicleDetailUiState.Gone else VehicleDetailUiState.Ready(v, byVehicle[v.id]) }
+        entries.observeRefuels(vehicleId),
+        entries.observeExpenses(vehicleId),
+        trips.observeTrips(),
+    ) { v, byVehicle, refuels, expenses, tripList ->
+        if (v == null) {
+            VehicleDetailUiState.Gone
+        } else {
+            VehicleDetailUiState.Ready(v, latestOdometerKm(v, refuels, expenses, tripList), byVehicle[v.id])
+        }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), VehicleDetailUiState.Loading)
 
     fun setArchived(archived: Boolean) {

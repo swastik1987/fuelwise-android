@@ -25,6 +25,7 @@ import app.fuelwise.core.domain.trip.withEndOdometer
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.model.Category
 import app.fuelwise.core.model.Expense
+import app.fuelwise.core.model.Refuel
 import app.fuelwise.core.model.TrackPoint
 import app.fuelwise.core.model.Trip
 import app.fuelwise.core.model.TripSource
@@ -103,12 +104,19 @@ class TripDetailViewModel @Inject constructor(
     private val askOdometer = MutableStateFlow(route.editOdometer)
 
     val state: StateFlow<TripDetailUiState> = combine(
-        combine(trips.observeTrip(route.tripId), vehicles.observeVehicles(), entries.observeAllRefuels(), ::Triple),
+        combine(
+            trips.observeTrip(route.tripId),
+            vehicles.observeVehicles(),
+            entries.observeAllRefuels(),
+            trips.observeTrips(),
+            ::Loaded,
+        ),
         entries.observeAllExpenses(),
         categories.observeCategories(),
         userData.userData,
         combine(people, upiError, odometerError, askOdometer, flow { emit(trips.route(route.tripId)) }, ::Extras),
-    ) { (trip, vehicleList, refuels), expenses, cats, user, extras ->
+    ) { loaded, expenses, cats, user, extras ->
+        val (trip, vehicleList, refuels) = loaded
         if (trip == null) return@combine TripDetailUiState(loading = false)
         val vehicle = vehicleList.firstOrNull { it.id == trip.vehicleId }
         val byId = cats.associateBy { it.id }
@@ -133,6 +141,7 @@ class TripDetailViewModel @Inject constructor(
                         v,
                         refuels.filter { it.vehicleId == v.id },
                         expenses.filter { it.vehicleId == v.id },
+                        loaded.trips.filter { it.id != trip.id },
                     ),
                 )
             },
@@ -222,6 +231,14 @@ class TripDetailViewModel @Inject constructor(
         const val MAX_PEOPLE = 20
     }
 }
+
+/** What the repositories say, folded into one flow. */
+private data class Loaded(
+    val trip: Trip?,
+    val vehicles: List<Vehicle>,
+    val refuels: List<Refuel>,
+    val trips: List<Trip>,
+)
 
 /** The screen's own inputs, folded into one flow. */
 private data class Extras(

@@ -83,9 +83,10 @@ class ReportsTest {
         assertThat(report.expenseSpend).isEqualTo(Money(1_776_000))
         assertThat(report.totalSpend).isEqualTo(Money(2_597_760))
         assertThat(report.categories.first().categoryId).isEqualTo(SystemCategory.LoanEmi.id)
-        assertThat(report.distance!!.km).isEqualTo(950.0)
-        // Loan EMI is outside cost per km: (8,217.60 + 5,200 + 60) ÷ 950 km.
-        assertThat(report.costPerKm).isEqualTo(Money(1_419))
+        // 950 km between September's fills, plus its share of the km on either side of them.
+        assertThat(report.distance!!.km).isWithin(0.1).of(1_041.9)
+        // Loan EMI is outside cost per km: (8,217.60 + 5,200 + 60) ÷ 1,041.9 km.
+        assertThat(report.costPerKm).isEqualTo(Money(1_294))
         // f2 and f3 close tanks in September: 950 km on 50 L.
         assertThat(report.average!!.kmPerUnit).isEqualTo(19.0)
     }

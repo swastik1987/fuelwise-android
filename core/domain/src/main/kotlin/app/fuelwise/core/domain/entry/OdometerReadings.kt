@@ -49,3 +49,12 @@ fun tripEndOdometerHint(trip: Trip, readings: List<OdometerReading>): Double? {
         ?: return null
     return start + trip.distanceKm
 }
+
+/** The vehicle's odometer as last typed, on a fill-up, an expense or a trip; what it was added with until then. */
+fun latestOdometerKm(vehicle: Vehicle, refuels: List<Refuel>, expenses: List<Expense>, trips: List<Trip>): Double =
+    odometerReadings(
+        vehicle,
+        refuels.filter { it.vehicleId == vehicle.id },
+        expenses.filter { it.vehicleId == vehicle.id },
+        trips,
+    ).maxWith(compareBy({ it.atUtcMs }, { it.odometerKm })).odometerKm

@@ -70,6 +70,8 @@ class TripOdometerGpxTest {
         assertThat(gps.withEndOdometer(0.0)).isNull()
         // Below the last reading known before the trip.
         assertThat(gps.withEndOdometer(100.0, floorKm = 43_900.0)).isNull()
+        // Recorded further than the odometer moved: it starts at the last reading, not before it.
+        assertThat(gps.withEndOdometer(43_910.0, floorKm = 43_900.0)?.startOdometerKm).isEqualTo(43_900.0)
         // Less than the distance driven: no start can be worked out, the end is still kept.
         assertThat(gps.withEndOdometer(10.0)?.startOdometerKm).isNull()
     }

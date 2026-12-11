@@ -151,7 +151,12 @@ private fun GarageList(
                 horizontalArrangement = Arrangement.spacedBy(FwTheme.spacing.s),
             ) {
                 items(state.active, key = { it.id }) { vehicle ->
-                    VehicleCard(vehicle, state.photos[vehicle.id], onClick = { onOpenVehicle(vehicle.id) })
+                    VehicleCard(
+                        vehicle,
+                        state.odometers[vehicle.id] ?: vehicle.startOdometerKm,
+                        state.photos[vehicle.id],
+                        onClick = { onOpenVehicle(vehicle.id) },
+                    )
                 }
             }
         }
@@ -181,7 +186,7 @@ private fun GarageList(
 }
 
 @Composable
-private fun VehicleCard(vehicle: Vehicle, photo: ImageBitmap?, onClick: () -> Unit) {
+private fun VehicleCard(vehicle: Vehicle, odometerKm: Double, photo: ImageBitmap?, onClick: () -> Unit) {
     val colors = FwTheme.colors
     FwCard(modifier = Modifier.width(236.dp), onClick = onClick, contentPadding = PaddingValues(0.dp)) {
         // The vehicle's photo, or its type glyph on surface-2.
@@ -211,7 +216,7 @@ private fun VehicleCard(vehicle: Vehicle, photo: ImageBitmap?, onClick: () -> Un
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    stringResource(R.string.garage_km, IndianNumberFormat.decimal(vehicle.startOdometerKm, 0)),
+                    stringResource(R.string.garage_km, IndianNumberFormat.decimal(odometerKm, 0)),
                     style = FwTheme.type.bodyS,
                     color = colors.ink2,
                 )

@@ -94,21 +94,13 @@ class ComputeCostMetrics @Inject constructor() {
      */
     fun fuelUsed(spends: List<Spend>, use: FuelUse, period: Period): CostMetrics {
         val paid = invoke(spends, use.readings, period)
-        val sorted = use.readings.sortedWith(compareBy({ it.atUtcMs }, { it.odometerKm }))
-        val at = { t: Long -> odometerAt(sorted, t) }
-        val energy = use.cost(period, at) ?: return paid
-        val start = at(period.startUtcMs)
-        val end = at(period.endUtcMs)
-        val distance = if (start == null || end == null) {
-            null
-        } else {
-            PeriodDistance((end - start).coerceAtLeast(0.0), isEstimated = sorted.count { it.atUtcMs in period } < 2)
-        }
+        val sorted = use.readings.sortedWith(BY_TIME)
+        val energy = use.cost(period) { t -> odometerAt(sorted, t) } ?: return paid
+        val distance = paid.distance
         val basis = energy + paid.includedExpenses
         val km = distance?.km?.takeIf { it > 0.0 }
         return paid.copy(
             energySpend = energy,
-            distance = distance,
             costPerKm = km?.let { basis.divideBy(it) },
             energyCostPerKm = km?.let { energy.divideBy(it) },
             costPerDay = basis.divideBy(period.days),
@@ -119,23 +111,19 @@ class ComputeCostMetrics @Inject constructor() {
     }
 
     /**
-     * Max − min odometer of readings inside the period. With fewer than two readings inside, the odometer at each
-     * period boundary is interpolated from the closest readings on either side (clamped to known data, never
-     * extrapolated past it), and the result is labelled estimated.
+     * Kilometres on the odometer between the period's start and its end. Each boundary is interpolated from the closest
+     * readings on either side (clamped to known data, never extrapolated past it). So km driven since a reading made
+     * before the period count, even when nobody recorded them: a car driven without this phone (owner report, 11 Dec
+     * 2026). Labelled estimated with fewer than two readings inside the period.
      */
     fun distanceInPeriod(readings: List<OdometerReading>, period: Period): PeriodDistance? {
-        val inside = readings.filter { it.atUtcMs in period }
-        if (inside.size >= 2) {
-            return PeriodDistance(inside.maxOf { it.odometerKm } - inside.minOf { it.odometerKm }, isEstimated = false)
-        }
-        val sorted = readings.sortedWith(compareBy({ it.atUtcMs }, { it.odometerKm }))
-        val start = odometerAt(sorted, period.startUtcMs)
-        val end = odometerAt(sorted, period.endUtcMs)
-        return if (start == null || end == null) {
-            null
-        } else {
-            PeriodDistance((end - start).coerceAtLeast(0.0), isEstimated = true)
-        }
+        val sorted = readings.sortedWith(BY_TIME)
+        val start = odometerAt(sorted, period.startUtcMs) ?: return null
+        val end = odometerAt(sorted, period.endUtcMs) ?: return null
+        return PeriodDistance(
+            (end - start).coerceAtLeast(0.0),
+            isEstimated = sorted.count { it.atUtcMs in period } < 2,
+        )
     }
 
     private fun odometerAt(sorted: List<OdometerReading>, atUtcMs: Long): Double? {
@@ -157,6 +145,7 @@ class ComputeCostMetrics @Inject constructor() {
 
     private companion object {
         const val DAYS_PER_MONTH = 30.4375
+        val BY_TIME = compareBy<OdometerReading>({ it.atUtcMs }, { it.odometerKm })
     }
 }
 

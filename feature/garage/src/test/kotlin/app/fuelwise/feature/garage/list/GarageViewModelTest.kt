@@ -12,6 +12,7 @@ import app.fuelwise.core.testing.FakeDocumentRepository
 import app.fuelwise.core.testing.FakeEntryRepository
 import app.fuelwise.core.testing.FakeFastagRepository
 import app.fuelwise.core.testing.FakeReminderRepository
+import app.fuelwise.core.testing.FakeTripRepository
 import app.fuelwise.core.testing.FakeVehiclePhotoRepository
 import app.fuelwise.core.testing.FakeVehicleRepository
 import app.fuelwise.core.testing.MainDispatcherRule
@@ -69,6 +70,7 @@ class GarageViewModelTest {
         documents,
         FakeFastagRepository(),
         entries,
+        FakeTripRepository(),
         FakeBackupSettingsRepository(),
         VehiclePhotoLoader(FakeVehiclePhotoRepository(), main.dispatcher),
         clock,

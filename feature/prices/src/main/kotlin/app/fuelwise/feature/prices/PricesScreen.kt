@@ -55,6 +55,7 @@ import app.fuelwise.core.designsystem.component.FwSparkline
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTextButton
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.prices.FuelPriceRow
@@ -155,16 +156,19 @@ internal fun PricesContent(state: PricesUiState, actions: PricesActions, pickCit
                 Compare(state, actions, onAdd = { sheetKey = SHEET_PINNED }) { cityId, fuel ->
                     sheetKey = editKey(cityId, fuel)
                 }
-                FwCard(contentPadding = PaddingValues(horizontal = 18.dp)) {
-                    FwSwitchRow(
-                        title = stringResource(R.string.prices_alerts_title),
-                        checked = state.alerts,
-                        onCheckedChange = actions.onAlerts,
-                        subtitle = stringResource(
-                            if (state.feedEnabled) R.string.prices_alerts_body else R.string.prices_alerts_no_feed,
+                FwRowCard(
+                    listOf(
+                        FwRow(
+                            fwBadge(FwIcons.Notifications) { insight },
+                            stringResource(R.string.prices_alerts_title),
+                            stringResource(
+                                if (state.feedEnabled) R.string.prices_alerts_body else R.string.prices_alerts_no_feed,
+                            ),
+                            checked = state.alerts,
+                            onCheckedChange = actions.onAlerts,
                         ),
-                    )
-                }
+                    ),
+                )
             }
         }
     }

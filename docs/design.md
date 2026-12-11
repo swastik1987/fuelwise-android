@@ -165,7 +165,9 @@ Design each component in light and dark, with its states.
 | **Delta chip** | Pill, `caption` weight 500, arrow glyph + %, tinted background at 12% of positive/negative. |
 | **Vehicle switcher** | Top-left, no outline: vehicle icon + name (`h3`) + chevron. Opens a sheet listing vehicles, with "All vehicles" at the top. |
 | **Entry row** | 64 dp tall. Left: 40 dp rounded-square icon tile tinted with the energy/category colour at 14%. Middle: title (`body`, e.g. "Petrol · 32.4 L") and meta (`body-s` `ink-3`, e.g. "Shell, HSR Layout · 42,318 km"). Right: amount (`body` 600, tnum) and efficiency chip if present. |
-| **Section header** | `overline` + optional right-aligned text link ("See all"). |
+| **Section header** | Sentence-case semibold title + optional right-aligned text link ("See all"). Small field labels are sentence case too (11 Dec 2026, no more uppercase overlines on pages). |
+| **Icon rows in a card** | One card per group: a coloured icon badge, title, caption, then a chevron, value or switch. The whole row is the target (11 Dec 2026). |
+| **Tag** | Small tinted pill: overdue or expired red, due amber, valid green, otherwise grey (11 Dec 2026). |
 | **Numeric keypad** | Custom in-sheet keypad (3×4: digits, ".", backspace). Keys 64 dp tall, `h2` digits, `surface-2` keys on `surface`. Above it: a "Next field" pill and the field-focus indicator. The system keyboard is never shown for numeric entry. |
 | **Price triangle input** | Each row is tinted with an icon badge by its kind of figure (11 Dec 2026): quantity amber, price pink, total grey, odometer blue. Three stacked fields (Quantity / Price per L / Total ₹). The two user-entered fields show `ink`; the computed field shows `ink-3` with a "=" prefix and a small "auto" tag. Tapping a computed field makes it editable and auto-computes another field. |
 | **Odometer input** | A form row like the others (11 Dec 2026), blue with the speedometer badge. A "Use 42,318" chip accepts the prediction. Toggle "Odometer / Trip since last fill". |
@@ -216,6 +218,7 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 ### Onboarding
 
 **1. Welcome ★**
+- 11 Dec 2026 look: first-time setup keeps its layout and gains coloured icon badges.
 - **Purpose:** promise and trust.
 - **Layout:**
   - Full-bleed `bg`; animated gauge-arc logo mark.
@@ -418,6 +421,7 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - Recent tolls and recharges list. Actions: Add toll · Add recharge · "Paste/share an SMS" helper.
 
 **27. Backup & sync ★**
+- 11 Dec 2026 look: icon rows in cards for status and switches.
 - **Status hero:** green dot, "Backed up 2 hours ago", account email, size.
 - Frequency segmented: After changes · Daily · Weekly · Manual. Toggles: Wi-Fi only, While charging.
 - Encrypt backups (with a passphrase setup sheet and a loud warning).
@@ -436,6 +440,7 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 - No countdown timers, no fake discounts, no pre-ticked upsells.
 
 **29. Settings**
+- 11 Dec 2026 look: each section is one card of icon rows; Trip settings, Units, Private places and Categories match.
 - Grouped list:
   - Units
   - Currency
@@ -456,6 +461,7 @@ For each screen: purpose → layout (top to bottom) → states → notes. Frame 
 ### System surfaces
 
 **30. Widgets** (design at actual home-screen sizes, light + dark, with Material You–neutral backgrounds):
+- 11 Dec 2026 look: quick add has coloured icon badges, the status widget is saffron and the trip widget teal.
 - **Quick add 2×1:** four icon buttons: fuel, charge, expense, trip.
 - **Status 2×2:** "₹4.82/km", "16.8 km/L", "PUC · 12 days".
 - **Dashboard 4×2 (PRO):** month spend, mileage sparkline, range left, next due.

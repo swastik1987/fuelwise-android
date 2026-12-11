@@ -20,6 +20,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import app.fuelwise.core.designsystem.theme.FwSpacing
 import app.fuelwise.core.domain.reminder.ReminderStatus
@@ -48,9 +49,12 @@ internal fun StatusContent(model: StatusWidgetModel?) {
     val openLabel = context.getString(R.string.widget_open_app)
     val openApp = GlanceModifier.clickable(actionStartActivity(WidgetLinks.open(context)))
         .semantics { contentDescription = openLabel }
-    WidgetSurface(openApp) {
+    WidgetSurface(openApp, WidgetColors.hero) {
         if (model == null) {
-            Text(context.getString(R.string.widget_no_vehicle), style = WidgetType.label)
+            Text(
+                context.getString(R.string.widget_no_vehicle),
+                style = WidgetType.label.copy(color = WidgetColors.onHero),
+            )
         } else {
             StatusBody(model)
         }
@@ -63,22 +67,26 @@ private fun StatusBody(model: StatusWidgetModel) {
     Column(GlanceModifier.fillMaxSize()) {
         Text(
             listOf(model.vehicleName, context.getString(R.string.widget_cost_overline)).joinToString(" · "),
-            style = WidgetType.overline,
+            style = WidgetType.overline.copy(color = WidgetColors.onHeroMuted),
             maxLines = 1,
         )
         Spacer(GlanceModifier.height(FwSpacing.xxs))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(costText(model), style = WidgetType.value, maxLines = 1)
+            Text(costText(model), style = WidgetType.value.copy(color = WidgetColors.onHero), maxLines = 1)
             Spacer(GlanceModifier.width(FwSpacing.xxs))
-            Text(context.getString(R.string.widget_per_km), style = WidgetType.caption, maxLines = 1)
+            Text(
+                context.getString(R.string.widget_per_km),
+                style = WidgetType.caption.copy(color = WidgetColors.onHeroMuted),
+                maxLines = 1,
+            )
         }
         Spacer(GlanceModifier.defaultWeight())
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(mileageText(context, model), style = WidgetType.label, maxLines = 1)
+            Text(mileageText(context, model), style = WidgetType.label.copy(color = WidgetColors.onHero), maxLines = 1)
             Spacer(GlanceModifier.width(FwSpacing.xs))
             Text(
                 context.getString(if (model.isEstimate) R.string.widget_mileage_est else R.string.widget_mileage),
-                style = WidgetType.caption,
+                style = WidgetType.caption.copy(color = WidgetColors.onHeroMuted),
                 maxLines = 1,
             )
         }
@@ -86,11 +94,11 @@ private fun StatusBody(model: StatusWidgetModel) {
         val due = model.nextDue
         Text(
             due?.let { dueText(context, it) } ?: context.getString(R.string.widget_nothing_due),
-            style = when (due?.urgency) {
-                Urgency.Overdue -> WidgetType.label.copy(color = WidgetColors.negative)
-                Urgency.Due -> WidgetType.label.copy(color = WidgetColors.warning)
-                null -> WidgetType.caption
-                else -> WidgetType.label
+            // Saffron leaves no room for red: "overdue" is said in words, in bold.
+            style = if (due?.urgency == Urgency.Overdue) {
+                WidgetType.label.copy(color = WidgetColors.onHero, fontWeight = FontWeight.Bold)
+            } else {
+                WidgetType.label.copy(color = WidgetColors.onHero)
             },
             maxLines = 1,
         )

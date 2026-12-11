@@ -40,9 +40,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.designsystem.component.FwOverline
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
 import app.fuelwise.core.designsystem.component.FwTextField
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.trip.PrivatePlace
@@ -135,7 +138,7 @@ internal fun PrivatePlacesContent(state: PrivatePlacesUiState, actions: PrivateP
                 )
             } else if (state.places.isNotEmpty()) {
                 FwOverline(stringResource(R.string.private_places_list), Modifier.padding(top = FwTheme.spacing.s))
-                state.places.forEach { PlaceRow(it, actions.onRemove) }
+                FwRowCard(state.places.map { placeRow(it, actions.onRemove) })
             }
         }
         Column(
@@ -166,18 +169,10 @@ internal fun PrivatePlacesContent(state: PrivatePlacesUiState, actions: PrivateP
 }
 
 @Composable
-private fun PlaceRow(place: PrivatePlace, onRemove: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = FwTheme.size.minTouchTarget),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(FwIcons.Shield), null, tint = FwTheme.colors.ink2)
-        Text(
-            place.name,
-            style = FwTheme.type.body,
-            color = FwTheme.colors.ink,
-            modifier = Modifier.weight(1f).padding(horizontal = FwTheme.spacing.s),
-        )
+private fun placeRow(place: PrivatePlace, onRemove: (String) -> Unit) = FwRow(
+    fwBadge(FwIcons.Shield) { upkeep },
+    place.name,
+    trailing = {
         IconButton(onClick = { onRemove(place.id) }) {
             Icon(
                 painterResource(FwIcons.Delete),
@@ -185,7 +180,7 @@ private fun PlaceRow(place: PrivatePlace, onRemove: (String) -> Unit) {
                 tint = FwTheme.colors.ink2,
             )
         }
-    }
-}
+    },
+)
 
 private const val MAX_NAME = 40

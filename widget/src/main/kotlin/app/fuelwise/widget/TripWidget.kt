@@ -89,21 +89,25 @@ internal fun TripContent(model: TripWidgetModel) {
             else -> R.string.widget_trip_recording
         },
     )
-    WidgetSurface {
+    WidgetSurface(color = WidgetColors.trip) {
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight().clickable(open).semantics { contentDescription = openLabel }) {
-                Text(status, style = WidgetType.overline, maxLines = 1)
+                Text(status, style = WidgetType.overline.copy(color = WidgetColors.onBadge), maxLines = 1)
                 if (recording != null) {
                     Text(
                         context.getString(
                             R.string.widget_trip_distance,
                             IndianNumberFormat.decimal(recording.distanceKm, 1),
                         ),
-                        style = WidgetType.value,
+                        style = WidgetType.value.copy(color = WidgetColors.onBadge),
                         maxLines = 1,
                     )
                 } else {
-                    Text(context.getString(R.string.widget_start_trip), style = WidgetType.label, maxLines = 1)
+                    Text(
+                        context.getString(R.string.widget_start_trip),
+                        style = WidgetType.label.copy(color = WidgetColors.onBadge),
+                        maxLines = 1,
+                    )
                 }
             }
             Spacer(GlanceModifier.width(FwSpacing.xs))
@@ -123,8 +127,8 @@ internal fun TripContent(model: TripWidgetModel) {
                 } else {
                     start
                 },
-                container = WidgetColors.accent,
-                tint = WidgetColors.onAccent,
+                container = WidgetColors.onBadge,
+                tint = WidgetColors.trip,
             )
         }
     }

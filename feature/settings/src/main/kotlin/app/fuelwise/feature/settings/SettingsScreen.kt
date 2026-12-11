@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -27,11 +30,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fuelwise.core.data.repository.ThemeMode
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwChoiceSheet
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSettingsRow
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.designsystem.theme.supportsDynamicColor
 import app.fuelwise.core.domain.privacy.AppLockPolicy
@@ -195,9 +203,17 @@ internal fun SettingsContent(
             LocationSection(actions)
             DataSection(chrome, actions) { sheet = it }
             Header(R.string.settings_section_about)
-            FwSettingsRow(stringResource(R.string.settings_version), value = chrome.versionName)
-            // ODbL attribution for the bundled station list (PRD F-21.2, §9).
-            FwSettingsRow(stringResource(R.string.settings_osm_attribution))
+            FwRowCard(
+                listOf(
+                    FwRow(
+                        fwBadge(FwIcons.Info) { other },
+                        stringResource(R.string.settings_version),
+                        value = chrome.versionName,
+                    ),
+                    // ODbL attribution for the bundled station list (PRD F-21.2, §9).
+                    FwRow(fwBadge(FwIcons.Map) { other }, stringResource(R.string.settings_osm_attribution)),
+                ),
+            )
         }
     }
     when (sheet) {
@@ -258,47 +274,61 @@ private fun GeneralSection(
 ) {
     Header(R.string.settings_section_general, first = true)
     val unitsSummary = unitsSummary(state.units)
-    FwSettingsRow(
-        stringResource(R.string.settings_units),
-        value = if (state.vehicleUnitOverrides > 0) {
-            pluralStringResource(
-                R.plurals.settings_units_overrides,
-                state.vehicleUnitOverrides,
-                unitsSummary,
-                state.vehicleUnitOverrides,
-            )
-        } else {
-            unitsSummary
-        },
-        onClick = actions.onUnits,
-    )
-    FwSettingsRow(
-        stringResource(R.string.settings_currency),
-        value = stringResource(R.string.settings_currency_inr),
-    )
-    if (chrome.showHomeCity) {
-        FwSettingsRow(
-            stringResource(R.string.settings_home_city),
-            value = stringResource(R.string.settings_home_city_value),
-            onClick = actions.onHomeCity,
+    val units = if (state.vehicleUnitOverrides > 0) {
+        pluralStringResource(
+            R.plurals.settings_units_overrides,
+            state.vehicleUnitOverrides,
+            unitsSummary,
+            state.vehicleUnitOverrides,
         )
+    } else {
+        unitsSummary
     }
-    FwSettingsRow(
-        stringResource(R.string.settings_tariff),
-        value = state.homeTariff?.let {
-            stringResource(R.string.settings_tariff_value, IndianNumberFormat.rupees(it))
-        } ?: stringResource(R.string.settings_tariff_unset),
-        onClick = { open(SettingsSheet.Tariff) },
-    )
-    FwSettingsRow(
-        stringResource(R.string.settings_upi),
-        value = state.upiVpa ?: stringResource(R.string.settings_upi_unset),
-        onClick = { open(SettingsSheet.Upi) },
-    )
-    FwSettingsRow(
-        stringResource(R.string.settings_language),
-        value = stringResource(languageLabel(chrome.language)),
-        onClick = { open(SettingsSheet.Language) },
+    val tariff = state.homeTariff?.let {
+        stringResource(R.string.settings_tariff_value, IndianNumberFormat.rupees(it))
+    } ?: stringResource(R.string.settings_tariff_unset)
+    FwRowCard(
+        listOfNotNull(
+            FwRow(
+                fwBadge(FwIcons.Speed) { insight },
+                stringResource(R.string.settings_units),
+                units,
+                onClick = actions.onUnits,
+            ),
+            FwRow(
+                fwBadge(FwIcons.Cash) { personal },
+                stringResource(R.string.settings_currency),
+                stringResource(R.string.settings_currency_inr),
+            ),
+            if (chrome.showHomeCity) {
+                FwRow(
+                    fwBadge(FwIcons.Fuel) { fuel },
+                    stringResource(R.string.settings_home_city),
+                    stringResource(R.string.settings_home_city_value),
+                    onClick = actions.onHomeCity,
+                )
+            } else {
+                null
+            },
+            FwRow(
+                fwBadge(FwIcons.Bolt) { battery },
+                stringResource(R.string.settings_tariff),
+                tariff,
+                onClick = { open(SettingsSheet.Tariff) },
+            ),
+            FwRow(
+                fwBadge(FwIcons.CreditCard) { commute },
+                stringResource(R.string.settings_upi),
+                state.upiVpa ?: stringResource(R.string.settings_upi_unset),
+                onClick = { open(SettingsSheet.Upi) },
+            ),
+            FwRow(
+                fwBadge(FwIcons.Language) { upkeep },
+                stringResource(R.string.settings_language),
+                stringResource(languageLabel(chrome.language)),
+                onClick = { open(SettingsSheet.Language) },
+            ),
+        ),
     )
 }
 
@@ -310,19 +340,27 @@ private fun AppearanceSection(
     open: (SettingsSheet) -> Unit,
 ) {
     Header(R.string.settings_section_appearance)
-    FwSettingsRow(
-        stringResource(R.string.settings_theme),
-        value = stringResource(themeLabel(state.themeMode)),
-        onClick = { open(SettingsSheet.Theme) },
+    FwRowCard(
+        listOfNotNull(
+            FwRow(
+                fwBadge(FwIcons.Contrast) { insight },
+                stringResource(R.string.settings_theme),
+                stringResource(themeLabel(state.themeMode)),
+                onClick = { open(SettingsSheet.Theme) },
+            ),
+            if (chrome.dynamicColorSupported) {
+                FwRow(
+                    fwBadge(FwIcons.Drop) { personal },
+                    stringResource(R.string.settings_dynamic_color),
+                    stringResource(R.string.settings_dynamic_color_body),
+                    checked = state.dynamicColor,
+                    onCheckedChange = actions.onDynamicColor,
+                )
+            } else {
+                null
+            },
+        ),
     )
-    if (chrome.dynamicColorSupported) {
-        FwSwitchRow(
-            title = stringResource(R.string.settings_dynamic_color),
-            subtitle = stringResource(R.string.settings_dynamic_color_body),
-            checked = state.dynamicColor,
-            onCheckedChange = actions.onDynamicColor,
-        )
-    }
 }
 
 @Composable
@@ -333,99 +371,162 @@ private fun PrivacySection(
     open: (SettingsSheet) -> Unit,
 ) {
     Header(R.string.settings_section_privacy)
-    FwSwitchRow(
-        title = stringResource(R.string.settings_app_lock),
-        subtitle = stringResource(
-            if (chrome.appLockAvailable || state.appLock) {
-                R.string.settings_app_lock_body
+    val canLock = chrome.appLockAvailable || state.appLock
+    FwRowCard(
+        listOfNotNull(
+            FwRow(
+                fwBadge(FwIcons.Lock) { upkeep },
+                stringResource(R.string.settings_app_lock),
+                stringResource(
+                    if (canLock) R.string.settings_app_lock_body else R.string.settings_app_lock_unavailable,
+                ),
+                checked = state.appLock,
+                onCheckedChange = { if (chrome.appLockAvailable || !it) actions.onAppLock(it) },
+            ),
+            if (state.appLock) {
+                FwRow(
+                    fwBadge(FwIcons.Schedule) { upkeep },
+                    stringResource(R.string.settings_app_lock_after),
+                    timeoutLabel(state.appLockTimeoutMinutes),
+                    onClick = { open(SettingsSheet.LockTimeout) },
+                )
             } else {
-                R.string.settings_app_lock_unavailable
+                null
             },
+            FwRow(
+                fwBadge(FwIcons.VisibilityOff) { other },
+                stringResource(R.string.settings_hide_amounts),
+                stringResource(R.string.settings_hide_amounts_body),
+                checked = state.hideAmounts,
+                onCheckedChange = actions.onHideAmounts,
+            ),
         ),
-        checked = state.appLock,
-        onCheckedChange = { if (chrome.appLockAvailable || !it) actions.onAppLock(it) },
-    )
-    if (state.appLock) {
-        FwSettingsRow(
-            stringResource(R.string.settings_app_lock_after),
-            value = timeoutLabel(state.appLockTimeoutMinutes),
-            onClick = { open(SettingsSheet.LockTimeout) },
-        )
-    }
-    FwSwitchRow(
-        title = stringResource(R.string.settings_hide_amounts),
-        subtitle = stringResource(R.string.settings_hide_amounts_body),
-        checked = state.hideAmounts,
-        onCheckedChange = actions.onHideAmounts,
     )
 }
 
 @Composable
 private fun NotificationsSection(state: SettingsUiState, actions: SettingsActions) {
     Header(R.string.settings_section_notifications)
-    FwSwitchRow(
-        title = stringResource(R.string.settings_weekly_digest),
-        subtitle = stringResource(R.string.settings_weekly_digest_body),
-        checked = state.weeklyDigest,
-        onCheckedChange = actions.onWeeklyDigest,
-    )
-    FwSwitchRow(
-        title = stringResource(R.string.settings_monthly_recap),
-        subtitle = stringResource(R.string.settings_monthly_recap_body),
-        checked = state.monthlyRecap,
-        onCheckedChange = actions.onMonthlyRecap,
-    )
+    val badges = FwTheme.colors.badges
     // Channels without an in-app switch: Android owns their on/off, sound and style.
-    FwSettingsRow(
-        stringResource(R.string.settings_channel_reminders),
-        value = stringResource(R.string.settings_channel_system),
-        onClick = { actions.onChannel(NotificationChannels.REMINDERS) },
-    )
-    FwSettingsRow(
-        stringResource(R.string.settings_channel_price_alerts),
-        value = stringResource(R.string.settings_channel_system),
-        onClick = { actions.onChannel(NotificationChannels.PRICE_ALERTS) },
-    )
-    FwSettingsRow(
-        stringResource(R.string.settings_channel_trips),
-        value = stringResource(R.string.settings_channel_system),
-        onClick = { actions.onChannel(NotificationChannels.TRIP_RECORDING) },
-    )
-    if (state.autoTripsAvailable) {
-        FwSettingsRow(
-            stringResource(R.string.settings_channel_auto_trips),
-            value = stringResource(R.string.settings_channel_system),
-            onClick = { actions.onChannel(NotificationChannels.AUTOMATIC_TRIPS) },
+    val channels = buildList {
+        add(
+            Channel(
+                FwIcons.Notifications,
+                badges.upkeep,
+                R.string.settings_channel_reminders,
+                NotificationChannels.REMINDERS,
+            ),
         )
-        FwSettingsRow(
-            stringResource(R.string.settings_channel_fill_up_prompts),
-            value = stringResource(R.string.settings_channel_system),
-            onClick = { actions.onChannel(NotificationChannels.FILL_UP_PROMPTS) },
+        add(
+            Channel(
+                FwIcons.Fuel,
+                badges.fuel,
+                R.string.settings_channel_price_alerts,
+                NotificationChannels.PRICE_ALERTS,
+            ),
         )
+        add(
+            Channel(
+                FwIcons.Route,
+                badges.commute,
+                R.string.settings_channel_trips,
+                NotificationChannels.TRIP_RECORDING,
+            ),
+        )
+        if (state.autoTripsAvailable) {
+            add(
+                Channel(
+                    FwIcons.Car,
+                    badges.commute,
+                    R.string.settings_channel_auto_trips,
+                    NotificationChannels.AUTOMATIC_TRIPS,
+                ),
+            )
+            add(
+                Channel(
+                    FwIcons.Drop,
+                    badges.fuel,
+                    R.string.settings_channel_fill_up_prompts,
+                    NotificationChannels.FILL_UP_PROMPTS,
+                ),
+            )
+        }
     }
+    val digests = listOf(
+        FwRow(
+            fwBadge(FwIcons.Insights) { insight },
+            stringResource(R.string.settings_weekly_digest),
+            stringResource(R.string.settings_weekly_digest_body),
+            checked = state.weeklyDigest,
+            onCheckedChange = actions.onWeeklyDigest,
+        ),
+        FwRow(
+            fwBadge(FwIcons.Share) { personal },
+            stringResource(R.string.settings_monthly_recap),
+            stringResource(R.string.settings_monthly_recap_body),
+            checked = state.monthlyRecap,
+            onCheckedChange = actions.onMonthlyRecap,
+        ),
+    )
+    FwRowCard(
+        digests + channels.map { channel ->
+            FwRow(
+                FwBadge(channel.icon, channel.color),
+                stringResource(channel.title),
+                stringResource(R.string.settings_channel_system),
+                onClick = { actions.onChannel(channel.id) },
+            )
+        },
+    )
 }
+
+/** A notification channel's row. */
+private data class Channel(
+    @param:DrawableRes val icon: Int,
+    val color: Color,
+    @param:StringRes val title: Int,
+    val id: String,
+)
 
 @Composable
 private fun DataSection(chrome: SettingsChrome, actions: SettingsActions, open: (SettingsSheet) -> Unit) {
     Header(R.string.settings_section_data)
-    FwSettingsRow(stringResource(R.string.settings_categories), onClick = actions.onCategories)
-    FwSettingsRow(
-        stringResource(R.string.settings_import),
-        value = stringResource(R.string.settings_import_value),
-        onClick = actions.onImport,
-    )
-    if (chrome.showExport) {
-        FwSettingsRow(
-            stringResource(R.string.settings_export),
-            onClick = actions.onExport,
-        )
-    }
-    FwSettingsRow(stringResource(R.string.settings_backup), onClick = actions.onBackup)
-    FwSettingsRow(
-        stringResource(R.string.settings_delete_all),
-        value = stringResource(R.string.settings_delete_all_value),
-        titleColor = FwTheme.colors.negative,
-        onClick = { open(SettingsSheet.Delete) },
+    FwRowCard(
+        listOfNotNull(
+            FwRow(
+                fwBadge(FwIcons.Sell) { personal },
+                stringResource(R.string.settings_categories),
+                onClick = actions.onCategories,
+            ),
+            FwRow(
+                fwBadge(FwIcons.UploadFile) { upkeep },
+                stringResource(R.string.settings_import),
+                stringResource(R.string.settings_import_value),
+                onClick = actions.onImport,
+            ),
+            if (chrome.showExport) {
+                FwRow(
+                    fwBadge(FwIcons.Download) { commute },
+                    stringResource(R.string.settings_export),
+                    onClick = actions.onExport,
+                )
+            } else {
+                null
+            },
+            FwRow(
+                fwBadge(FwIcons.CloudDone) { battery },
+                stringResource(R.string.settings_backup),
+                onClick = actions.onBackup,
+            ),
+            FwRow(
+                FwBadge(FwIcons.Delete, FwTheme.colors.negative),
+                stringResource(R.string.settings_delete_all),
+                stringResource(R.string.settings_delete_all_value),
+                onClick = { open(SettingsSheet.Delete) },
+                titleColor = FwTheme.colors.negative,
+            ),
+        ),
     )
 }
 
@@ -436,10 +537,15 @@ private fun DataSection(chrome: SettingsChrome, actions: SettingsActions, open: 
 @Composable
 private fun LocationSection(actions: SettingsActions) {
     Header(R.string.settings_section_location)
-    FwSettingsRow(
-        stringResource(R.string.settings_trip_settings),
-        value = stringResource(R.string.settings_trip_settings_value),
-        onClick = actions.onTripSettings,
+    FwRowCard(
+        listOf(
+            FwRow(
+                fwBadge(FwIcons.Route) { commute },
+                stringResource(R.string.settings_trip_settings),
+                stringResource(R.string.settings_trip_settings_value),
+                onClick = actions.onTripSettings,
+            ),
+        ),
     )
 }
 

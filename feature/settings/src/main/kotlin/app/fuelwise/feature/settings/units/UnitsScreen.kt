@@ -17,16 +17,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
 import app.fuelwise.core.designsystem.component.FwChoiceSheet
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSettingsRow
 import app.fuelwise.core.designsystem.component.FwSwitchRow
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
+import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.units.DisplayUnits
 import app.fuelwise.core.domain.units.EfficiencyUnit
 import app.fuelwise.core.model.QuantityUnit
 import app.fuelwise.core.ui.format.efficiencyUnit
+import app.fuelwise.core.ui.vehicle.VehicleLabels
 import app.fuelwise.feature.settings.R
 import app.fuelwise.feature.settings.unitsSummary
 
@@ -82,20 +88,31 @@ internal fun UnitsContent(state: UnitsUiState, actions: UnitsActions) {
                 .padding(bottom = FwTheme.spacing.xxl),
         ) {
             if (vehicle != null) {
-                FwSwitchRow(
-                    title = stringResource(R.string.units_own),
-                    subtitle = stringResource(R.string.units_own_body),
-                    checked = vehicle.override != null,
-                    onCheckedChange = actions.onOwnUnits,
+                FwRowCard(
+                    listOf(
+                        FwRow(
+                            fwBadge(FwIcons.Car) { commute },
+                            stringResource(R.string.units_own),
+                            stringResource(R.string.units_own_body),
+                            checked = vehicle.override != null,
+                            onCheckedChange = actions.onOwnUnits,
+                        ),
+                    ),
+                    Modifier.padding(bottom = FwTheme.spacing.s),
                 )
             }
             val quantity = vehicle?.vehicle?.primaryTank?.energyType?.canonicalUnit
-            FwSettingsRow(
-                stringResource(R.string.units_efficiency),
-                // On a vehicle, show its own fuel's unit ("kWh/100 km"), not the whole family.
-                value = quantity?.let { efficiencyUnit(it, shown) }
-                    ?: stringResource(efficiencyLabel(shown.efficiency)),
-                onClick = if (editable) ({ picking = true }) else null,
+            FwRowCard(
+                listOf(
+                    FwRow(
+                        fwBadge(FwIcons.Speed) { insight },
+                        stringResource(R.string.units_efficiency),
+                        // On a vehicle, show its own fuel's unit ("kWh/100 km"), not the whole family.
+                        quantity?.let { efficiencyUnit(it, shown) }
+                            ?: stringResource(efficiencyLabel(shown.efficiency)),
+                        onClick = if (editable) ({ picking = true }) else null,
+                    ),
+                ),
             )
             Note(R.string.units_storage_note)
             if (state.vehicles.isNotEmpty()) {
@@ -103,16 +120,19 @@ internal fun UnitsContent(state: UnitsUiState, actions: UnitsActions) {
                     stringResource(R.string.units_per_vehicle),
                     Modifier.padding(top = FwTheme.spacing.xl, bottom = FwTheme.spacing.xxs),
                 )
-                state.vehicles.forEach { row ->
-                    FwSettingsRow(
-                        row.vehicle.name,
-                        value = row.override?.let {
-                            unitsSummaryFor(it, row.vehicle.primaryTank?.energyType?.canonicalUnit)
-                        }
-                            ?: stringResource(R.string.units_same_as_default),
-                        onClick = { actions.onOpenVehicle(row.vehicle.id) },
-                    )
-                }
+                FwRowCard(
+                    state.vehicles.map { row ->
+                        FwRow(
+                            FwBadge(VehicleLabels.typeIcon(row.vehicle.type), FwTheme.colors.badges.commute),
+                            row.vehicle.name,
+                            row.override?.let {
+                                unitsSummaryFor(it, row.vehicle.primaryTank?.energyType?.canonicalUnit)
+                            }
+                                ?: stringResource(R.string.units_same_as_default),
+                            onClick = { actions.onOpenVehicle(row.vehicle.id) },
+                        )
+                    },
+                )
             }
         }
     }

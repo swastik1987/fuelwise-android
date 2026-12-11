@@ -59,10 +59,14 @@ import app.fuelwise.core.designsystem.component.FwCard
 import app.fuelwise.core.designsystem.component.FwFilterChip
 import app.fuelwise.core.designsystem.component.FwInkButton
 import app.fuelwise.core.designsystem.component.FwOverline
+import app.fuelwise.core.designsystem.component.FwRow
+import app.fuelwise.core.designsystem.component.FwRowCard
 import app.fuelwise.core.designsystem.component.FwSecondaryButton
+import app.fuelwise.core.designsystem.component.FwSectionHeader
 import app.fuelwise.core.designsystem.component.FwSegmentedControl
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
 import app.fuelwise.core.designsystem.component.FwTopBar
+import app.fuelwise.core.designsystem.component.fwBadge
 import app.fuelwise.core.designsystem.icon.FwIcons
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.domain.importing.DateOrder
@@ -217,15 +221,29 @@ private fun StartStep(state: ImportUiState, actions: ImportActions, zone: ZoneId
             Text(stringResource(R.string.import_pick_title), style = FwTheme.type.h2, color = FwTheme.colors.ink)
             Text(stringResource(R.string.import_pick_body), style = FwTheme.type.body, color = FwTheme.colors.ink2)
         }
-        FwCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
-            KindRow(FwIcons.Spreadsheet, R.string.import_kind_template, R.string.import_kind_template_sub)
-            KindRow(FwIcons.UploadFile, R.string.import_kind_fuelio, R.string.import_kind_fuelio_sub)
-            KindRow(FwIcons.Document, R.string.import_kind_other, R.string.import_kind_other_sub)
-        }
+        FwRowCard(
+            listOf(
+                FwRow(
+                    fwBadge(FwIcons.Spreadsheet) { commute },
+                    stringResource(R.string.import_kind_template),
+                    stringResource(R.string.import_kind_template_sub),
+                ),
+                FwRow(
+                    fwBadge(FwIcons.Fuel) { fuel },
+                    stringResource(R.string.import_kind_fuelio),
+                    stringResource(R.string.import_kind_fuelio_sub),
+                ),
+                FwRow(
+                    fwBadge(FwIcons.Document) { other },
+                    stringResource(R.string.import_kind_other),
+                    stringResource(R.string.import_kind_other_sub),
+                ),
+            ),
+        )
         state.error?.let { Banner(stringResource(errorText(it))) }
         FwInkButton(stringResource(R.string.import_pick), actions.onPickFile, Modifier.fillMaxWidth())
 
-        FwOverline(stringResource(R.string.import_template_section))
+        FwSectionHeader(stringResource(R.string.import_template_section))
         Text(stringResource(R.string.import_template_body), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
         FwSecondaryButton(
             stringResource(R.string.import_template_save),
@@ -234,10 +252,8 @@ private fun StartStep(state: ImportUiState, actions: ImportActions, zone: ZoneId
         )
 
         if (state.batches.isNotEmpty()) {
-            FwOverline(stringResource(R.string.import_recent))
-            Column {
-                state.batches.forEach { batch -> BatchRow(batch, zone, onUndo = { undoing = batch }) }
-            }
+            FwSectionHeader(stringResource(R.string.import_recent))
+            FwRowCard(state.batches.map { batch -> batchRow(batch, zone, onUndo = { undoing = batch }) })
         }
     }
     undoing?.let { batch ->
@@ -268,50 +284,20 @@ private fun StartStep(state: ImportUiState, actions: ImportActions, zone: ZoneId
 }
 
 @Composable
-private fun KindRow(icon: Int, title: Int, subtitle: Int) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(40.dp).background(FwTheme.colors.surface2, FwTheme.radius.tile), Alignment.Center) {
-            Icon(painterResource(icon), null, tint = FwTheme.colors.ink, modifier = Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(title),
-                style = FwTheme.type.body.copy(fontWeight = FontWeight.Medium),
-                color = FwTheme.colors.ink,
-            )
-            Text(stringResource(subtitle), style = FwTheme.type.bodyS, color = FwTheme.colors.ink2)
-        }
-    }
-}
-
-@Composable
-private fun BatchRow(batch: ImportBatch, zone: ZoneId, onUndo: () -> Unit) {
+private fun batchRow(batch: ImportBatch, zone: ZoneId, onUndo: () -> Unit): FwRow {
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: java.util.Locale.ENGLISH
     val date = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", locale)
         .format(Instant.ofEpochMilli(batch.importedAtUtcMs).atZone(zone))
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                listOfNotNull(stringResource(sourceLabel(batch.source)), batch.fileName).joinToString(" · "),
-                style = FwTheme.type.body,
-                color = FwTheme.colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "$date · " + pluralStringResource(R.plurals.import_entries, batch.entryCount, batch.entryCount),
-                style = FwTheme.type.caption,
-                color = FwTheme.colors.ink2,
-            )
-        }
-        TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.import_undo), style = FwTheme.type.label, color = FwTheme.colors.ink)
-        }
-    }
+    return FwRow(
+        fwBadge(FwIcons.UploadFile) { upkeep },
+        listOfNotNull(stringResource(sourceLabel(batch.source)), batch.fileName).joinToString(" · "),
+        "$date · " + pluralStringResource(R.plurals.import_entries, batch.entryCount, batch.entryCount),
+        trailing = {
+            TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.import_undo), style = FwTheme.type.label, color = FwTheme.colors.ink)
+            }
+        },
+    )
 }
 
 @Composable

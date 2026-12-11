@@ -39,7 +39,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fuelwise.core.designsystem.component.FwBadge
+import app.fuelwise.core.designsystem.component.FwIconRow
 import app.fuelwise.core.designsystem.component.FwPrimaryButton
+import app.fuelwise.core.designsystem.component.FwRow
 import app.fuelwise.core.designsystem.component.FwSettingsRow
 import app.fuelwise.core.designsystem.component.FwSnackbarHost
 import app.fuelwise.core.designsystem.component.FwSwitchRow
@@ -49,6 +52,7 @@ import app.fuelwise.core.designsystem.component.FwTopBar
 import app.fuelwise.core.designsystem.theme.FwTheme
 import app.fuelwise.core.model.Category
 import app.fuelwise.core.ui.entry.EntryLabels
+import app.fuelwise.core.ui.entry.categoryBadge
 import app.fuelwise.core.ui.entry.categoryName
 
 internal data class CategoriesActions(
@@ -100,12 +104,14 @@ internal fun CategoriesContent(state: CategoriesUiState, actions: CategoriesActi
         )
         LazyColumn(Modifier.weight(1f).padding(horizontal = FwTheme.spacing.gutter)) {
             items(state.categories, key = { it.id }) { category ->
-                FwSettingsRow(
-                    categoryName(category),
-                    value = if (category.isHidden) stringResource(R.string.categories_hidden) else null,
-                    icon = EntryLabels.categoryIcon(category),
-                    titleColor = if (category.isHidden) FwTheme.colors.ink3 else FwTheme.colors.ink,
-                    onClick = { editing = category.id },
+                FwIconRow(
+                    FwRow(
+                        FwBadge(EntryLabels.categoryIcon(category), categoryBadge(category)),
+                        categoryName(category),
+                        if (category.isHidden) stringResource(R.string.categories_hidden) else null,
+                        titleColor = if (category.isHidden) FwTheme.colors.ink3 else FwTheme.colors.ink,
+                        onClick = { editing = category.id },
+                    ),
                 )
             }
         }
